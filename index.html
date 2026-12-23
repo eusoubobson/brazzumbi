@@ -519,8 +519,12 @@ const Arte = (() => {
     g.fillStyle = s;
     g.fillRect(0, 0, VW, Y0);
     if (cal > K.h) {
-      O(g, "#d8cd9a", VW * 0.62, cal - K.h - 14, 15, 15, 0);
-      O(g, "#a39262", VW * 0.62 - 5, cal - K.h - 17, 3, 3, 0);
+      const ly = cal - K.h - 62;
+      if (ly > 26) {
+        O(g, "#d8cd9a", VW * 0.62, ly, 15, 15, 0);
+        O(g, "#a39262", VW * 0.62 - 5, ly - 3, 3, 3, 0);
+        O(g, "#a39262", VW * 0.62 + 5, ly + 4, 2, 2, 0);
+      }
       for (let x = 0; x < VW; ) {
         const w = 16 + r() * 22, a = K.h + 6 + r() * 30;
         R("#232733", x, cal - a, w, a);
@@ -3295,8 +3299,8 @@ const Interface = (() => {
   const centro = () => alvo || (alvo = { x: Jogo.M.VW * 0.62, y: Jogo.M.Y0 + (Jogo.M.Y1 - Jogo.M.Y0) * 0.55 });
   function preso() {
     const M = Jogo.M, a = centro();
-    a.x = Math.max(M.gx(M.Y1) + 4, Math.min(M.VW - 5, a.x));
     a.y = Math.max(M.Y0 - 46, Math.min(M.Y1, a.y));
+    a.x = Math.max(M.gx(Math.max(M.Y0, a.y)) + 4, Math.min(M.VW - 5, a.x));
     return a;
   }
   function anda(p) {
@@ -3341,7 +3345,7 @@ const Interface = (() => {
       if (eRato(e)) {
         toque = false;
         rato = { id: e.pointerId, ...mundo(e) };
-      } else if (!pega) pega = { id: e.pointerId, ...mundo(e), t: performance.now(), soma: 0, mov: 0, botao: null };
+      } else if (!pega || e.isPrimary) pega = { id: e.pointerId, ...mundo(e), t: performance.now(), soma: 0, mov: 0, botao: null };
     });
     m.addEventListener("pointerdown", (e) => {
       const b = e.target.closest("button");
@@ -3353,7 +3357,7 @@ const Interface = (() => {
         return;
       }
       Objetos.escolher(+b.dataset.i);
-      if (!pega) pega = { id: e.pointerId, ...mundo(e), t: performance.now(), soma: 0, mov: 0, botao: +b.dataset.i, mouse: eRato(e) };
+      if (!pega || e.isPrimary) pega = { id: e.pointerId, ...mundo(e), t: performance.now(), soma: 0, mov: 0, botao: +b.dataset.i, mouse: eRato(e) };
     });
     addEventListener("pointermove", (e) => {
       if (rato && rato.id == e.pointerId) return void Object.assign(rato, mundo(e));
