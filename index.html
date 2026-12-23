@@ -93,9 +93,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   chefes: { 8: "tio" },
   visita: 0.25,
   // visita: o Tiozão com uma barra só, que vai embora em vez de morrer
-  // chance (%) de cada carta ser comum, rara ou épica: na primeira escolha e da sétima em diante
-  sorte: { ini: [60, 31, 9], fim: [28, 42, 30], seca: 3 },
-  // seca: escolhas sem épica até uma vir garantida
+  // cor das três cartas de cada escolha, em ordem; acabou, recomeça. Depois de chefe é sempre lendária
+  ciclo: ["comum", "rara", "epica"],
   casal: { chance: 0.015, cada: 8, descanso: 100, fica: 5 },
   // casal da janela: a cada 8 s, 1,5% de chance; depois some por no mínimo 100 s
   conserto: 0.2,
@@ -3015,7 +3014,7 @@ const Combate = /* @__PURE__ */ (() => {
   } };
 })();
 const Progressao = /* @__PURE__ */ (() => {
-  const st = { onda: 1, pts: 0, mortos: 0, nv: {}, ofertas: null, vistas: 0, seca: 0, assoviou: 0 };
+  const st = { onda: 1, pts: 0, mortos: 0, nv: {}, ofertas: null, assoviou: 0 };
   const CARTAS = [
     { id: "porte", r: "rara", nome: "Porte de arma", txt: "Libera a pistola. O cartório já era zumbi.", ic: "revolver" },
     { id: "municao", r: "rara", max: 3, pre: "porte", nome: "Caixa de bala", txt: "+3 tiros por pente e +40% de dano na arma.", ic: "balas" },
@@ -3050,44 +3049,20 @@ const Progressao = /* @__PURE__ */ (() => {
   const NOMES = { comum: "Comum", rara: "Rara", epica: "Épica", lendaria: "Lendária" };
   const nv = (k) => st.nv[k] || 0, carta = (id) => CARTAS.find((c) => c.id == id), pode = (c) => nv(c.id) < (c.max || 1) && (!c.pre || nv(c.pre)) && (!c.se || c.se());
   const chefao = (n) => Config.chefes[n] || (n > Config.ondasVitoria && n % 4 == 0 ? "tio" : "");
-  function sortear(L, p) {
-    const g = ["comum", "rara", "epica"].filter((r2) => L.some((c) => c.r == r2));
-    let t = g.reduce((a, r2) => a + p[r2], 0) * Math.random(), r = g[g.length - 1];
-    for (const q of g) if ((t -= p[q]) <= 0) {
-      r = q;
-      break;
-    }
-    const D = L.filter((c) => c.r == r), w = (c) => c.id == "porte" || c.pre ? 2 : 1;
-    t = D.reduce((a, c) => a + w(c), 0) * Math.random();
-    for (const c of D) if ((t -= w(c)) <= 0) return c;
-    return D[0];
-  }
+  const cor = () => chefao(st.onda - 1) ? "lendaria" : Config.ciclo[(st.onda - 2 + Config.ciclo.length * 99) % Config.ciclo.length];
   function ofertas() {
     if (st.ofertas) return st.ofertas.map(carta).filter(Boolean);
-    const L = CARTAS.filter(pode), R = [], S = Config.sorte, ouro = !!chefao(st.onda - 1);
-    st.vistas++;
-    const k = Math.min(1, Math.max(0, st.onda - 2) / 6), p = {};
-    ["comum", "rara", "epica"].forEach((r, i) => p[r] = S.ini[i] + (S.fim[i] - S.ini[i]) * k);
-    const tira = (l, q) => {
-      const D = l.filter((c) => !R.includes(c));
-      if (D.length) R.push(sortear(D, q));
-    };
-    if (ouro) {
-      const D = L.filter((c) => c.r == "lendaria");
+    const L = CARTAS.filter(pode), R = [], c = cor();
+    if (c == "rara" && !nv("porte")) R.push(carta("porte"));
+    for (const r of [c, "epica", "rara", "comum"]) {
+      const D = L.filter((q) => q.r == r && !R.includes(q));
       while (R.length < 3 && D.length) R.push(D.splice(Math.random() * D.length | 0, 1)[0]);
-      while (R.length < 3 && L.some((c) => c.r == "epica" && !R.includes(c))) tira(L.filter((c) => c.r == "epica"), p);
-    } else {
-      if (!nv("porte") && st.vistas == 3) R.push(carta("porte"));
-      if ((st.seca || 0) >= S.seca - 1) tira(L.filter((c) => c.r == "epica"), p);
     }
-    const N = L.filter((c) => c.r != "lendaria");
-    while (R.length < 3 && N.some((c) => !R.includes(c))) tira(N, p);
-    st.seca = R.some((c) => c.r == "epica" || c.r == "lendaria") ? 0 : (st.seca || 0) + 1;
-    if (!ouro) for (let i = R.length - 1; i > 0; i--) {
+    for (let i = R.length - 1; i > 0; i--) {
       const j = Math.random() * (i + 1) | 0;
       [R[i], R[j]] = [R[j], R[i]];
     }
-    st.ofertas = R.map((c) => c.id);
+    st.ofertas = R.map((q) => q.id);
     return R;
   }
   function levar(id) {
@@ -3128,7 +3103,7 @@ const Progressao = /* @__PURE__ */ (() => {
     Combate.P.max = f.max;
   };
   const zerar = () => {
-    Object.assign(st, { onda: 1, pts: 0, mortos: 0, nv: {}, ofertas: null, vistas: 0, seca: 0, assoviou: 0 });
+    Object.assign(st, { onda: 1, pts: 0, mortos: 0, nv: {}, ofertas: null, assoviou: 0 });
     Combate.P.hp = Combate.P.max = Config.portao;
   };
   const pressa = () => nv("aperto") && Combate.P.hp < Combate.P.max * 0.5 ? 0.55 : 1;
