@@ -2114,6 +2114,76 @@ const Combate = /* @__PURE__ */ (() => {
     const gy = Math.max(M.Y0 + 8, Math.min(M.Y1, y));
     return { x: Math.max(M.gx(gy) + 8, x), y: gy, z: 0 };
   }
+  function primeiro(sx, sy) {
+    const M = Jogo.M, ax = M.PX + 36, ay = M.PY - 56, L = Math.hypot(sx - ax, sy - ay) || 1, ux = (sx - ax) / L, uy = (sy - ay) / L;
+    let m = null, ms = 1e9;
+    for (const z of Inimigos.lista) {
+      if (z.dash > 0 || z.x > M.VW + 20) continue;
+      const h = Inimigos.alt(z), s = (z.x - ax) * ux + (z.y - h * 0.5 - ay) * uy, px = ax + ux * s, py = ay + uy * s;
+      if (s > 0 && s < ms && Math.abs(px - z.x) < Inimigos.raio(z) + 2 && py < z.y + 3 && py > z.y - h - 3) {
+        ms = s;
+        m = { x: z.x, y: z.y, alvo: z, testa: py < z.y - h * 0.7 };
+      }
+    }
+    return m;
+  }
+  function mira(X, t) {
+    const p = Interface.mira();
+    if (!p || P.caiu || !Objetos.slots.length || Jogo.estado != "jogo") return;
+    const k = Objetos.atual(), o = Config.objetos[k], m = k == "revolver" ? primeiro(p.x, p.y) || mirar(p.x, p.y) : queda(k, mirar(p.x, p.y)), gas = 1 + 0.35 * Progressao.nv("gas");
+    let x = m.x, y = m.y, r = o.raio || 0;
+    if (k == "panela" || k == "botijao") r *= gas;
+    else if (Progressao.nv("estouro") && !o.fixo) r = Math.max(r, 30 * gas);
+    if (k == "jaca") r = Math.max(r, 24);
+    if (k == "botijao") x += 71;
+    const s = Objetos.slots[Objetos.sel], pronto = !s.novo && (k == "revolver" ? Objetos.trocando <= 0 : s.cd <= 0.3), cor = !pronto ? "#9a9ca4" : m.testa && !r ? "#ffd24a" : "#fff3d8", a = p.f, E = (rx, cor2, w) => {
+      X.strokeStyle = cor2;
+      X.lineWidth = w;
+      X.beginPath();
+      X.ellipse(x, y, rx, rx / 1.5, 0, 0, 7);
+      X.stroke();
+    };
+    X.save();
+    X.globalAlpha = a;
+    if (r) {
+      X.globalAlpha = a * 0.22;
+      X.fillStyle = cor;
+      X.beginPath();
+      X.ellipse(x, y, r, r / 1.5, 0, 0, 7);
+      X.fill();
+      X.globalAlpha = a;
+      E(r, "#0d0a12", 3);
+      X.setLineDash([5, 4]);
+      X.lineDashOffset = -t * 14;
+      E(r, cor, 1.5);
+      X.setLineDash([]);
+      if (k == "botijao") {
+        X.strokeStyle = cor;
+        X.setLineDash([2, 3]);
+        X.beginPath();
+        X.moveTo(m.x, y);
+        X.lineTo(x - 4, y);
+        X.stroke();
+        X.setLineDash([]);
+      }
+    }
+    if (!r && m.alvo) {
+      x = m.alvo.x;
+      y = m.alvo.y;
+    }
+    const q = r ? 0 : m.alvo ? Math.max(11, Inimigos.raio(m.alvo) + 3) : 9;
+    if (q) {
+      E(q, "#0d0a12", 3.5);
+      E(q, cor, 1.7);
+    }
+    const R = (c, e) => {
+      X.fillStyle = c;
+      for (const [u, v, w, h] of q ? [[-q - 4, 0, 5, 1], [q, 0, 5, 1], [0, -q / 1.5 - 3, 1, 4], [0, q / 1.5, 1, 4]] : [[-3, 0, 7, 1], [0, -2, 1, 5]]) X.fillRect(Math.round(x + u) - e, Math.round(y + v) - e, w + e * 2, h + e * 2);
+    };
+    R("#0d0a12", 1);
+    R(cor, 0);
+    X.restore();
+  }
   function lancar(sx, sy) {
     if (P.caiu) return 0;
     const k = Objetos.usar();
@@ -2138,11 +2208,25 @@ const Combate = /* @__PURE__ */ (() => {
       arremesso("chinelo", z ? { x: z.x, y: z.y, z: z.t == "tio" ? 60 : 28, alvo: z } : { x: m.x + Math.cos(g) * (12 + i * 4), y: Math.max(Jogo.M.Y0 + 8, Math.min(Jogo.M.Y1, m.y + Math.sin(g) * 12)), z: m.alvo ? m.z : 0, alvo: m.alvo && i < 2 ? m.alvo : null });
     }
   }
+  function rota(k, m, de) {
+    const M = Jogo.M, o = Config.objetos[k], x0 = de ? de.x : M.PX + 9, y0 = de ? de.y : M.PY, z0 = de ? de.z : 52, d = Math.hypot(m.x - x0, m.y - y0), T = Math.max(0.16, d / o.vel / M.ritmo), lead = m.alvo && m.alvo.st <= 0 && m.alvo.danca <= 0 ? (m.alvo.vx || 0) * T : 0;
+    return { k, o, x: x0, y: y0, z: z0, x0, y0, z0, x1: Math.max(M.gx(m.y) + 5, m.x + lead), y1: m.y, z1: m.z, testa: m.testa, alvo: m.alvo, T, t: 0, r: 0, ja: [], fraco: de ? 0.8 : 1, arco: o.arco * Math.min(1.5, 0.5 + d / 300) };
+  }
   function arremesso(k, m, de) {
-    const M = Jogo.M, o = Config.objetos[k], x0 = de ? de.x : M.PX + 9, y0 = de ? de.y : M.PY, z0 = de ? de.z : 52, d = Math.hypot(m.x - x0, m.y - y0), T = Math.max(0.16, d / o.vel / M.ritmo);
-    const lead = m.alvo && m.alvo.st <= 0 && m.alvo.danca <= 0 ? (m.alvo.vx || 0) * T : 0;
     Som.toca("arr");
-    proj.push({ k, o, x: x0, y: y0, z: z0, x0, y0, z0, x1: Math.max(M.gx(m.y) + 5, m.x + lead), y1: m.y, z1: m.z, testa: m.testa, alvo: m.alvo, T, t: 0, r: 0, ja: [], fraco: de ? 0.8 : 1, arco: o.arco * Math.min(1.5, 0.5 + d / 300) });
+    proj.push(rota(k, m, de));
+  }
+  function queda(k, m) {
+    const M = Jogo.M, p = rota(k, m);
+    for (let t = 0; t < p.T; t += 1 / 60) {
+      const a = Math.min(1, (t + 1 / 60) / p.T), x = p.x0 + (p.x1 - p.x0) * a, y = p.y0 + (p.y1 - p.y0) * a, z = p.z0 + (p.z1 - p.z0) * a + p.arco * 4 * a * (1 - a);
+      if (x > M.gx(y)) for (const q of Inimigos.lista) {
+        if (q.morto || q.dash > 0) continue;
+        const qx = q.x + (q.st > 0 || q.danca > 0 ? 0 : (q.vx || 0) * t);
+        if (Math.abs(x - qx) < Inimigos.raio(q) + 3 && Math.abs(y - q.y) < (q.c.peso ? 16 : 10) && z < Inimigos.alt(q) * M.prof(q.y)) return { x, y, alvo: q, testa: m.testa && q == m.alvo };
+      }
+    }
+    return { ...m, x: p.x1, y: p.y1 };
   }
   let balas = 0, ultimo = 0;
   function peteco() {
@@ -2794,6 +2878,7 @@ const Combate = /* @__PURE__ */ (() => {
   function desenhar(X, t) {
     const M = Jogo.M, A = Arte;
     for (const c of campos) if (c.k == "cafe" || c.k == "sabao" || c.k == "cratera") campoD(X, c);
+    mira(X, t);
     portao(X);
     const L = [...Inimigos.lista.map((z) => ({ y: z.y, d: () => Inimigos.desenhar(X, z) })), ...Mendigo.lista.map((m) => ({ y: m.y + (m.m == "senta" ? 0.5 : 9), d: () => Mendigo.desenhar(X, m) })), ...Inimigos.saindo.map((s) => ({ y: s.y, d: () => {
       sombra(X, s.x, s.y, 10);
@@ -2894,7 +2979,7 @@ const Combate = /* @__PURE__ */ (() => {
     X.fillText(f.s, x, Math.round(y) + 11.5);
   }
   const cair = (z, p, h, v) => peds.push({ p, x: z.x + 10, y: z.y, z: h, vx: v, vz: 60, r: 0, vr: 7, t: 1.1, e: 1 });
-  return { bala, get vizinha() {
+  return { queda, bala, get vizinha() {
     return viz;
   }, get casal() {
     return cas;
@@ -3037,7 +3122,7 @@ const Progressao = /* @__PURE__ */ (() => {
 })();
 const Interface = (() => {
   const $ = (i) => document.getElementById(i), ant = {};
-  let nSlots = "", atira = null, arrasta = null;
+  let nSlots = "", atira = null, arrasta = null, passa = null, dedo = 0, ultima = null, solto = -9;
   const por = (id, v) => {
     if (ant[id] !== v) {
       ant[id] = v;
@@ -3193,8 +3278,30 @@ const Interface = (() => {
     const M = Jogo.M, x = M.giro ? e.clientY : e.clientX, y = M.giro ? innerWidth - e.clientX : e.clientY;
     return { x: x / M.u, y: y / M.u };
   };
+  const naRua = (p) => p && p.y * Jogo.M.u < $("mao").offsetTop - 8;
+  function mira() {
+    const p = atira || (arrasta && naRua(arrasta.p) ? arrasta.p : null) || (naRua(passa) ? passa : null);
+    if (p) {
+      ultima = { x: p.x, y: p.y };
+      solto = performance.now();
+      return { ...ultima, f: 1 };
+    }
+    const k = 1 - (performance.now() - solto) / 350;
+    return ultima && k > 0 ? { ...ultima, f: k } : null;
+  }
   function iniciar() {
     const c = $("c");
+    addEventListener("pointermove", (e) => {
+      if (arrasta && arrasta.id == e.pointerId) arrasta.p = mundo(e);
+      else if (e.pointerType == "mouse" && !dedo) passa = mundo(e);
+    });
+    addEventListener("pointerdown", (e) => {
+      if (e.pointerType != "mouse") {
+        dedo = 1;
+        passa = null;
+      }
+    }, true);
+    document.addEventListener("mouseleave", () => passa = null);
     c.addEventListener("pointerdown", (e) => {
       Som.liga();
       if (Jogo.estado != "jogo") return;
@@ -3268,7 +3375,7 @@ const Interface = (() => {
       som();
     };
   }
-  return { iniciar, placar, mostrar, fim, aviso, cartas, $, soltar() {
+  return { mira, iniciar, placar, mostrar, fim, aviso, cartas, $, soltar() {
     atira = arrasta = null;
   }, get atira() {
     return atira;
