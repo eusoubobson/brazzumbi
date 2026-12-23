@@ -3579,8 +3579,8 @@ const Jogo = (() => {
     X.drawImage(noite, 0, 0);
     X.globalCompositeOperation = "source-over";
     if (!calmo && t % 7 < 0.5 && Math.sin(t * 70) > 0.2) {
-      X.fillStyle = "#0d0a1255";
-      X.fillRect(80, 0, M.VW, M.Y1);
+      X.fillStyle = "#0d0a1238";
+      X.fillRect(0, 0, M.VW, M.VH);
     }
     Combate.clarao(X);
     Inimigos.brilhos(X);
