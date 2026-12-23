@@ -2944,8 +2944,20 @@ const Combate = /* @__PURE__ */ (() => {
     if (P.choque > 0) L(Jogo.M.gx((Jogo.M.Y0 + Jogo.M.Y1) / 2), (Jogo.M.Y0 + Jogo.M.Y1) / 2 - 20, 70, "#4a7a8a");
     X.globalCompositeOperation = "source-over";
   }
+  function cruz(X) {
+    const p = Interface.mira();
+    if (!p || !p.cursor || P.caiu) return;
+    const x = Math.round(p.x), y = Math.round(p.y), m = mirar(x, y), L = [[-6, 0, 4, 1], [3, 0, 4, 1], [0, -6, 1, 4], [0, 3, 1, 4], [0, 0, 1, 1]];
+    X.globalAlpha = p.f < 1 ? 0.8 : 1;
+    X.fillStyle = "#0d0a12";
+    for (const [a, b, w, h] of L) X.fillRect(x + a - 1, y + b - 1, w + 2, h + 2);
+    X.fillStyle = m.testa ? "#ffd24a" : m.alvo ? "#f07a4a" : "#fff3d8";
+    for (const [a, b, w, h] of L) X.fillRect(x + a, y + b, w, h);
+    X.globalAlpha = 1;
+  }
   function letras(X) {
     const M = Jogo.M, A = Arte;
+    cruz(X);
     X.textAlign = "center";
     X.lineJoin = "miter";
     X.miterLimit = 2;
@@ -3122,7 +3134,7 @@ const Progressao = /* @__PURE__ */ (() => {
 })();
 const Interface = (() => {
   const $ = (i) => document.getElementById(i), ant = {};
-  let nSlots = "", atira = null, arrasta = null, passa = null, dedo = 0, ultima = null, solto = -9;
+  let nSlots = "", rato = null, passa = null, pega = null, alvo = null, toque = matchMedia("(pointer:coarse)").matches;
   const por = (id, v) => {
     if (ant[id] !== v) {
       ant[id] = v;
@@ -3278,26 +3290,42 @@ const Interface = (() => {
     const M = Jogo.M, x = M.giro ? e.clientY : e.clientX, y = M.giro ? innerWidth - e.clientX : e.clientY;
     return { x: x / M.u, y: y / M.u };
   };
-  const naRua = (p) => p && p.y * Jogo.M.u < $("mao").offsetTop - 8;
-  function mira() {
-    const p = atira || (arrasta && naRua(arrasta.p) ? arrasta.p : null) || (naRua(passa) ? passa : null);
-    if (p) {
-      ultima = { x: p.x, y: p.y };
-      solto = performance.now();
-      return { ...ultima, f: 1 };
-    }
-    const k = 1 - (performance.now() - solto) / 350;
-    return ultima && k > 0 ? { ...ultima, f: k } : null;
+  const SENS = 1.6, ESPERA = 130, TOQUE = 200;
+  const naRua = (p) => p && p.y * Jogo.M.u < $("mao").offsetTop - 8, fixo = () => Config.objetos[Objetos.atual()].fixo;
+  const centro = () => alvo || (alvo = { x: Jogo.M.VW * 0.62, y: Jogo.M.Y0 + (Jogo.M.Y1 - Jogo.M.Y0) * 0.55 });
+  function preso() {
+    const M = Jogo.M, a = centro();
+    a.x = Math.max(M.gx(M.Y1) + 4, Math.min(M.VW - 5, a.x));
+    a.y = Math.max(M.Y0 - 46, Math.min(M.Y1, a.y));
+    return a;
   }
+  function anda(p) {
+    const a = preso(), dx = p.x - pega.x, dy = p.y - pega.y;
+    pega.x = p.x;
+    pega.y = p.y;
+    pega.soma += Math.hypot(dx, dy);
+    if (!pega.mov) {
+      if (pega.soma * Jogo.M.u < (pega.botao == null ? 5 : 22)) return;
+      pega.mov = 1;
+    }
+    const v = Math.hypot(dx, dy), k = SENS * (Combate.mirar(a.x, a.y).alvo ? 0.62 : 1) * (1 + Math.min(0.7, v * 0.06));
+    a.x += dx * k;
+    a.y += dy * k;
+    preso();
+  }
+  function mira() {
+    if (Jogo.estado != "jogo") return null;
+    if (toque) return { ...preso(), f: pega ? 1 : 0.65, cursor: 1 };
+    const p = rato || (naRua(passa) ? passa : null);
+    return p ? { x: p.x, y: p.y, f: 1 } : null;
+  }
+  const atirando = () => rato || (pega && fixo() && (pega.mov || pega.botao == null && performance.now() - pega.t > ESPERA) ? preso() : null);
   function iniciar() {
     const c = $("c");
-    addEventListener("pointermove", (e) => {
-      if (arrasta && arrasta.id == e.pointerId) arrasta.p = mundo(e);
-      else if (e.pointerType == "mouse" && !dedo) passa = mundo(e);
-    });
+    const eRato = (e) => e.pointerType == "mouse", m = $("mao");
     addEventListener("pointerdown", (e) => {
-      if (e.pointerType != "mouse") {
-        dedo = 1;
+      if (!eRato(e)) {
+        toque = true;
         passa = null;
       }
     }, true);
@@ -3305,24 +3333,16 @@ const Interface = (() => {
     c.addEventListener("pointerdown", (e) => {
       Som.liga();
       if (Jogo.estado != "jogo") return;
-      atira = { id: e.pointerId, ...mundo(e) };
       $("dica").hidden = true;
       try {
         c.setPointerCapture(e.pointerId);
       } catch (x) {
       }
+      if (eRato(e)) {
+        toque = false;
+        rato = { id: e.pointerId, ...mundo(e) };
+      } else if (!pega) pega = { id: e.pointerId, ...mundo(e), t: performance.now(), soma: 0, mov: 0, botao: null };
     });
-    c.addEventListener("pointermove", (e) => {
-      if (atira && atira.id == e.pointerId) Object.assign(atira, mundo(e));
-    });
-    const solta = (e) => {
-      if (atira && atira.id == e.pointerId) {
-        atira = null;
-      }
-    };
-    c.addEventListener("pointerup", solta);
-    c.addEventListener("pointercancel", solta);
-    const m = $("mao");
     m.addEventListener("pointerdown", (e) => {
       const b = e.target.closest("button");
       if (!b || Jogo.estado != "jogo") return;
@@ -3333,18 +3353,40 @@ const Interface = (() => {
         return;
       }
       Objetos.escolher(+b.dataset.i);
-      arrasta = { id: e.pointerId, i: +b.dataset.i };
+      if (!pega) pega = { id: e.pointerId, ...mundo(e), t: performance.now(), soma: 0, mov: 0, botao: +b.dataset.i, mouse: eRato(e) };
     });
-    addEventListener("pointerup", (e) => {
-      if (arrasta && arrasta.id == e.pointerId) {
-        if (mundo(e).y * Jogo.M.u < m.offsetTop - 8 && Objetos.sel == arrasta.i && Jogo.estado == "jogo") {
-          const p = mundo(e);
-          Combate.lancar(p.x, p.y);
-        }
-        arrasta = null;
+    addEventListener("pointermove", (e) => {
+      if (rato && rato.id == e.pointerId) return void Object.assign(rato, mundo(e));
+      if (pega && pega.id == e.pointerId) {
+        if (pega.mouse) passa = mundo(e);
+        else anda(mundo(e));
+      } else if (eRato(e) && !toque) passa = mundo(e);
+    });
+    const larga = (e) => {
+      if (rato && rato.id == e.pointerId) rato = null;
+      if (!pega || pega.id != e.pointerId) return;
+      const g = pega, p = mundo(e);
+      pega = null;
+      if (Jogo.estado != "jogo" || e.type == "pointercancel") return;
+      if (g.mouse) {
+        if (naRua(p) && Objetos.sel == g.botao) Combate.lancar(p.x, p.y);
+        return;
       }
-    });
-    addEventListener("pointercancel", () => arrasta = null);
+      if (g.botao != null) {
+        if (g.mov && naRua(p) && !fixo() && Objetos.sel == g.botao) Combate.lancar(preso().x, alvo.y);
+        return;
+      }
+      if (!g.mov && performance.now() - g.t < TOQUE) {
+        const q = Combate.mirar(p.x, p.y);
+        if (q.z > 0) {
+          alvo = { x: p.x, y: p.y };
+          preso();
+        }
+        Combate.lancar(preso().x, alvo.y);
+      } else if (!fixo()) Combate.lancar(preso().x, alvo.y);
+    };
+    addEventListener("pointerup", larga);
+    addEventListener("pointercancel", larga);
     addEventListener("keydown", (e) => {
       if (/^[1-5]$/.test(e.key) && Jogo.estado == "jogo") Objetos.escolher(e.key - 1);
       if (e.key == "a") Cachorro.assoviar();
@@ -3376,9 +3418,9 @@ const Interface = (() => {
     };
   }
   return { mira, iniciar, placar, mostrar, fim, aviso, cartas, $, soltar() {
-    atira = arrasta = null;
+    rato = pega = null;
   }, get atira() {
-    return atira;
+    return atirando();
   } };
 })();
 const Jogo = (() => {
@@ -3435,7 +3477,7 @@ const Jogo = (() => {
     estado = "jogo";
     Interface.mostrar("");
     $("dica").hidden = true;
-    const dica = { 1: "Segure o dedo num zumbi para tacar o chinelo. Na testa dói o dobro!", 2: "Toque em Assovio para chamar o cachorro. Só não garanto qual vem.", 3: "Pare o entregador na rua e a bomba dele pega os zumbis. Se ele chegar, ela explode no seu portão.", 4: "Acerte o saco de lixo no ar: ele rasga antes de bater no portão.", 5: "A dupla para na rua para conversar. Acertou um, os dois correm.", 6: "O traficante atira de longe. Acerte enquanto ele mira e ele perde o tiro." }[n];
+    const dica = { 1: matchMedia("(pointer:coarse)").matches ? "Arraste o dedo em qualquer canto para mirar. Na testa dói o dobro!" : "Segure o clique num zumbi para tacar o chinelo. Na testa dói o dobro!", 2: "Panela, cadeira e o resto da casa saem quando você solta o dedo. O Assovio chama o cachorro, só não garanto qual.", 3: "Pare o entregador na rua e a bomba dele pega os zumbis. Se ele chegar, ela explode no seu portão.", 4: "Acerte o saco de lixo no ar: ele rasga antes de bater no portão.", 5: "A dupla para na rua para conversar. Acertou um, os dois correm.", 6: "O traficante atira de longe. Acerte enquanto ele mira e ele perde o tiro." }[n];
     if (dica) {
       const m0 = Progressao.st.mortos;
       setTimeout(() => {
