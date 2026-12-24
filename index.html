@@ -3060,6 +3060,25 @@ const Cena = /* @__PURE__ */ (() => {
     t += dt;
     if (qual == "batida") {
       const ini = 0.9, bate = 1.75, a = alvo();
+      Mendigo.lista.forEach((m, i) => {
+        const X = a + 34 + i * 46, Y = M.Y0 + 15 + i * 12, d = X - m.x;
+        if (m.m != "senta" || d > 3 && !m.foi) {
+          m.m = "pe";
+          m.foi = 0;
+          m.bebado = 0;
+          m.anda = 1;
+          m.f += dt * 20;
+          m.x += Math.min(d, dt * 230);
+          m.y += (Y - m.y) * Math.min(1, dt * 7);
+          if (d <= 3) {
+            m.m = "senta";
+            m.anda = 0;
+            m.t = 0;
+            m.foi = 1;
+            m.y = Y;
+          }
+        } else m.t += dt;
+      });
       if (t < bate) x = t < ini ? M.VW + 150 : a + (M.VW + 150 - a) * (1 - (t - ini) / (bate - ini));
       if (t > 0.3 && t - dt <= 0.3) Combate.texto(M.VW - 46, M.Y0 - 10, "FOM FOM", "#ffd24a", 14);
       if (t >= bate && !bateu) {
