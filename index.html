@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
 #mao{position:absolute;left:0;right:0;bottom:0;height:calc(78px + var(--sb));padding:6px calc(186px + var(--sr)) 0 calc(12px + var(--sl));display:flex;gap:6px;background:#1a1420;background-image:linear-gradient(90deg,#0d0a12 3px,transparent 3px),linear-gradient(#0d0a12 3px,transparent 3px);background-size:27px 27px;border-top:3px solid #57455a}
 #mao button{position:relative;display:flex;flex-direction:column;align-items:center;flex:0 1 auto;min-width:46px;width:clamp(62px,calc(var(--lw)*.088),86px);height:66px;padding:0;color:#d8cdb8;background:#3d2f42;border:3px solid #0d0a12;box-shadow:inset 0 3px 0 #57455a,inset 0 -4px 0 #2a2030;overflow:hidden;touch-action:none}
 #mao canvas{width:48px;height:48px;margin-top:-1px}#mao span{position:absolute;left:0;right:0;bottom:3px;font-size:16px;line-height:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mao i{position:absolute;top:0;right:0;bottom:0;left:0;background:#0d0a12bb;transform-origin:bottom;transform:scaleY(0)}#mao .api{background:#37573a;box-shadow:inset 0 3px 0 #5c7f3f,inset 0 -4px 0 #22382a}#mao .hab{background:#5a549a;box-shadow:inset 0 3px 0 #8a84cc,inset 0 -4px 0 #3f3a72}#mao .hab.on{background:#b8662a;border-color:#ffd24a;color:#fff3d8}#mao .hab.on i{display:none}#mao .sel{color:#fff3d8;background:#6b1620;border-color:#ffd24a;box-shadow:inset 0 -4px 0 #3a0f18;transform:translateY(-4px)}#mao .novo canvas{opacity:.25}#mao .novo{background:#1a1420;box-shadow:none}
+#mao i{position:absolute;top:0;right:0;bottom:0;left:0;background:#0d0a12bb;transform-origin:bottom;transform:scaleY(0)}#mao .api{background:#37573a;box-shadow:inset 0 3px 0 #5c7f3f,inset 0 -4px 0 #22382a}#mao .hab{background:#5a549a;box-shadow:inset 0 3px 0 #8a84cc,inset 0 -4px 0 #3f3a72}#mao .hab.on{background:#b8662a;border-color:#ffd24a;color:#fff3d8}#mao .hab.on i{display:none}#dica.alerta{border-color:#ffd24a;background:#6b1620f0;font-size:20px}#mao .quente{animation:pisca .3s steps(2) infinite}@keyframes pisca{50%{background:#d8432f;border-color:#fff3d8}}#mao .sel{color:#fff3d8;background:#6b1620;border-color:#ffd24a;box-shadow:inset 0 -4px 0 #3a0f18;transform:translateY(-4px)}#mao .novo canvas{opacity:.25}#mao .novo{background:#1a1420;box-shadow:none}
 #nums{position:absolute;right:calc(12px + var(--sr));bottom:calc(var(--sb) + 7px);display:grid;grid-template-columns:auto auto;gap:4px;pointer-events:none;color:#fff3d8;font-size:19px;line-height:1.1;text-align:right}#nums span{background:var(--ink);padding:4px 9px}#nums span:empty{visibility:hidden}#nums b{font-weight:400}#faltam{grid-column:1/3}
 </style>
 <div id="hud" hidden><div id="vidac"><div id="barra"></div><span id="vida"></span></div><div id="chefe" hidden><span id="chefen">Zumbi Tiozão</span><div class="duas"><div><div id="chefec"></div></div><div><div id="chefeb"></div></div></div></div><button id="pausa" aria-label="Pausar"></button></div>
@@ -104,9 +104,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   // azar: chance de vir o cachorro zumbi
   // lendária Pente sem fundo na pistola: não recarrega, mas esquenta. tiros seguidos até travar (+bala por Caixa de bala), trava em segundos; parou de atirar por 'folga', esfria um tiro a cada 'esfria'
   calor: { tiros: 20, bala: 2, trava: 2.2, folga: 0.5, esfria: 0.1, naMao: 0.1 },
-  // cano cortado: rajada rápida que esquenta. tiros = até travar (+bala por Caixa de bala, +semFundo com a lendária), trava = segundos travada (nada acelera)
+  // cano cortado: rajada rápida que esquenta. tiros = até travar (+bala por Caixa de bala, +semFundo com a lendária). Faltando 'avisa' tiros, vem o aviso
+  // ignorou: trava até o fim da onda, mas nunca antes de 'chance' segundos depois do aviso
   // esfria = segundos por tiro com outra arma na mão; naMao = com ela na mão, parada. Leque que abre com a distância; longe demais perde força
-  cano: { recarga: 0.3, tiros: 6, bala: 1, semFundo: 3, trava: 5, folga: 0.4, esfria: 0.6, naMao: 1.4, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
+  cano: { recarga: 0.3, tiros: 9, bala: 1, semFundo: 3, avisa: 4, chance: 1.6, trava: 1e6, folga: 0.4, esfria: 0.6, naMao: 1.4, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
   falas: { intervalo: 6, chance: 0.4 },
   // segundos de silêncio entre falas de inimigos, e chance de falar depois disso
   // mendigo: sede = socos até beber; bebado = segundos batendo mais forte; silencio/feio = segundos mínimos entre falas
@@ -2247,7 +2248,7 @@ const Inimigos = /* @__PURE__ */ (() => {
   } };
 })();
 const Objetos = /* @__PURE__ */ (() => {
-  let slots = [], sel = 0, volta = 0, pente = 6, trocando = 0, parado = 0;
+  let slots = [], sel = 0, volta = 0, pente = 6, trocando = 0, parado = 0, avisou = 0;
   const quente2 = () => Progressao.nv("cano") ? Config.cano : Progressao.nv("infinita") ? Config.calor : null, calor = () => quente2() && trocando <= 0 ? 1 - pente / cap() : 0;
   const sorteia = () => {
     const o = Config.objetos, uso = slots.map((s) => s.k), L = Object.keys(o).filter((k) => !o[k].fixo && !uso.includes(k) && (o[k].amb || !!o[k].estrada == Estrada.ligada()));
@@ -2263,7 +2264,7 @@ const Objetos = /* @__PURE__ */ (() => {
     for (let i = g; i < 3 + Progressao.nv("mao"); i++) slots.push({ k: sorteia(), cd: 0, max: 1 });
     sel = volta = 0;
     pente = cap();
-    trocando = 0;
+    trocando = avisou = 0;
   }
   const cap = () => {
     const m = Progressao.nv("municao"), q = quente2();
@@ -2283,7 +2284,9 @@ const Objetos = /* @__PURE__ */ (() => {
     } else if (s.brilha > 0) s.brilha -= dt;
     if (trocando > 0 && (trocando -= dt) <= 0) pente = cap();
     parado += dt;
+    if (avisou > 0) avisou += dt;
     const q = quente2();
+    if (avisou > 0 && q && q.avisa && pente > q.avisa + 1) avisou = 0;
     if (q && trocando <= 0 && parado > q.folga) pente = Math.min(cap(), pente + dt / (slots[sel] && slots[sel].k == "revolver" ? q.naMao : q.esfria));
   }
   function sorteiaFora(s) {
@@ -2293,7 +2296,7 @@ const Objetos = /* @__PURE__ */ (() => {
   function escolher(i) {
     if (!slots[i]) return;
     const s = slots[i];
-    if (s.novo && s.cd > 0) {
+    if (s.novo && s.cd > 0 || s.k == "revolver" && trocando > 1e3) {
       Som.toca("vazio");
       return;
     }
@@ -2311,12 +2314,25 @@ const Objetos = /* @__PURE__ */ (() => {
       s.cd = s.max = (q && q.recarga || o.recarga) * pr;
       parado = 0;
       pente -= 1;
+      if (q && q.avisa) {
+        if (!avisou && pente <= q.avisa) {
+          avisou = 0.01;
+          Som.toca("vazio");
+          Vibra.golpe(8);
+          Interface.recado("Ela tá esquentando muito. Troca de arma.", 2200);
+        }
+        if (pente < 1 && avisou < q.chance) pente = 1;
+      }
       if (pente < (q ? 1 : 0.01)) {
         trocando = q ? q.trava : o.troca * pr;
         s.cd = s.max = trocando;
         if (q) {
           Som.toca("vazio");
           Combate.texto(Jogo.M.PX + 34, Jogo.M.PY - 74, "TRAVOU!", "#d8432f", 14);
+          if (q.trava > 1e3) {
+            sel = volta = 0;
+            Interface.recado("Travou. Agora só na próxima onda.", 2600);
+          }
         }
       }
       return k;
@@ -2335,7 +2351,9 @@ const Objetos = /* @__PURE__ */ (() => {
     for (const q of slots) if (Config.objetos[q.k].fixo) q.cd = Math.max(q.cd, 0.16);
     return k;
   }
-  return { quente: quente2, calor, iniciar, passo, escolher, usar, cap, get slots() {
+  return { get avisou() {
+    return avisou > 0 && trocando <= 0;
+  }, quente: quente2, calor, iniciar, passo, escolher, usar, cap, get slots() {
     return slots;
   }, get sel() {
     return sel;
@@ -4269,7 +4287,7 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "municao", r: "rara", max: 3, pre: "porte", nome: "Caixa de bala", get txt() {
       return nv("cano") ? "O cano cortado aguenta +1 tiro e dá +40% de dano." : nv("infinita") ? "Demora mais para esquentar e +40% de dano na arma." : "+3 tiros por pente e +40% de dano na arma.";
     }, ic: "balas" },
-    { id: "cano", r: "epica", pre: "porte", nome: "Cano cortado", txt: "+80% de dano em todo mundo na frente. Se não trocar de arma, esquenta e trava.", ic: "cano" },
+    { id: "cano", r: "epica", pre: "porte", nome: "Cano cortado", txt: "+80% de dano em todo mundo na frente. Esquenta. Se ignorar o aviso, trava até a próxima onda.", ic: "cano" },
     { id: "chinelo", r: "comum", max: 3, nome: "Chinelo da vó", txt: "+60% de dano no chinelo.", ic: "chinelao" },
     { id: "braco", r: "comum", max: 3, nome: "Braço de feirante", txt: "Chinelo sai 25% mais rápido.", ic: "forte" },
     { id: "par", r: "epica", nome: "O par completo", txt: "Cada arremesso joga dois chinelos, um em cada zumbi.", ic: "par" },
@@ -4450,6 +4468,7 @@ const Interface = (() => {
       }
       b.classList.toggle("novo", !!q.novo);
       if (q.k == "revolver") {
+        b.classList.toggle("quente", Objetos.avisou);
         const t = Objetos.trocando > 0 ? Objetos.quente() ? "Travou" : "Recarga" : Objetos.quente() ? "Calor: " + Math.round((1 - Objetos.pente / Objetos.cap()) * 100) + "%" : (Progressao.nv("cano") ? "Tiros: " : "Balas: ") + Objetos.pente;
         if (b.children[2].textContent != t) b.children[2].textContent = t;
       }
@@ -4653,6 +4672,17 @@ const Interface = (() => {
     a.y += dy * k;
     preso();
   }
+  const recado = (s, ms) => {
+    const d = $("dica");
+    d.textContent = s;
+    d.hidden = false;
+    d.classList.add("alerta");
+    clearTimeout(recado.t);
+    recado.t = setTimeout(() => {
+      d.hidden = true;
+      d.classList.remove("alerta");
+    }, ms);
+  };
   const empurra = (dx, dy) => {
     if (alvo && toque) {
       alvo.x += dx;
@@ -4780,7 +4810,7 @@ const Interface = (() => {
       som();
     };
   }
-  return { empurra, elenco, previas, mira, iniciar, placar, mostrar, fim, aviso, cartas, $, soltar() {
+  return { recado, empurra, elenco, previas, mira, iniciar, placar, mostrar, fim, aviso, cartas, $, soltar() {
     rato = pega = null;
   }, get atira() {
     return atirando();
