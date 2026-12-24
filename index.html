@@ -75,6 +75,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   portao: 100,
   objetos: {
     chinelo: { nome: "Chinelo", dano: 11, vel: 330, recarga: 0.3, arco: 14, giro: 22, fixo: 1 },
+    bolo: { nome: "Bolo de pote", dano: 30, vel: 290, recarga: 0.3, arco: 22, giro: 13, raio: 27, fixo: 1 },
     revolver: { nome: "Pistola", dano: 46, vel: 0, recarga: 0.24, pente: 6, troca: 1.7, fixo: 1 },
     panela: { nome: "Panela", dano: 42, vel: 210, recarga: 4.5, arco: 46, giro: 9, raio: 34, peso: 10 },
     cadeira: { nome: "Cadeira", dano: 30, vel: 250, recarga: 3, arco: 24, giro: 14, empurra: 34, fura: 4, peso: 11 },
@@ -86,7 +87,11 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     botijao: { nome: "Botijão", dano: 120, vel: 190, recarga: 9, arco: 40, giro: 8, raio: 52, peso: 4 }
   },
   // pancar (Bobson): corre = ida ou volta, dentro = tempo sumido, dura = segundos acelerado, ritmo = quanto sobra de cada recarga
-  habilidades: { pancar: { nome: "Pancar", recarga: 26, corre: 0.28, dentro: 0.7, dura: 7, ritmo: 0.35 } },
+  habilidades: {
+    pancar: { nome: "Pancar", recarga: 26, corre: 0.28, dentro: 0.7, dura: 7, ritmo: 0.35 },
+    // bolo (Rita Leite): as próximas 'municao' chineladas viram bolo de pote, que explode
+    bolo: { nome: "Bolo", recarga: 30, municao: 10 }
+  },
   assovio: { recarga: 16, fica: 8, morde: 12, azar: [0.3, 0.18, 0.08] },
   // azar: chance de vir o cachorro zumbi
   // cano cortado: metade do pente, mais dano e um leque que abre com a distância; longe demais perde força
@@ -350,6 +355,17 @@ const Arte = (() => {
         O(g, "#2f76a8", x, 14, 4.2);
         O(g, "#0d0a12", x, 14, 2.2, 2.2, 0);
       }
+    },
+    // bolo de pote: pote transparente com camadas, tampa e colherzinha
+    bolo: (g) => {
+      F(g, "#fff3d8", "M15 6L20 1L22 3L17 8Z");
+      F(g, "#d8cdb8", "M4 7H20L18 22H6Z");
+      F(g, "#7a3a1c", "M6 10H18L17.7 13H6.3Z", 0);
+      F(g, "#f09ab0", "M6.3 13H17.7L17.4 15H6.6Z", 0);
+      F(g, "#7a3a1c", "M6.6 15H17.4L17 18H7Z", 0);
+      F(g, "#fff3d8", "M7 18H17L16.7 21H7.3Z", 0);
+      F(g, "#c2497e", "M3 5H21V9H3Z");
+      F(g, "#f09ab0", "M5 6H12V7H5Z", 0);
     },
     pancar: (g) => {
       g.imageSmoothingEnabled = false;
@@ -1032,7 +1048,7 @@ const Personagens = /* @__PURE__ */ (() => {
       id: "rita",
       nome: "Rita Leite",
       chinelo: "chinelorita",
-      hab: null,
+      hab: { id: "bolo", txt: "Bolo de pote: os próximos 10 arremessos explodem." },
       falas: { perdeu: "que saco.", provoca: "seu machista!", tedio: "meh." },
       previa: (t, sim) => sim ? t % 3 < 1.2 ? ["chinelo", 0] : t % 3 < 1.4 ? ["chinelo", 2] : t % 3 < 1.9 ? ["chinelo", 3] : ["assovio", 3] : ["goma", chiclete(t)],
       // sem ninguém na rua ela masca, revira o olho e bate o pé; atira de olho fechado
@@ -2209,6 +2225,10 @@ const Objetos = /* @__PURE__ */ (() => {
     }
     if (k == "chinelo") {
       s.cd = s.max = o.recarga * Progressao.bracoMult();
+      if (Habilidade.municao > 0) {
+        Habilidade.gasta();
+        return "bolo";
+      }
       return k;
     }
     s.cd = s.max = (s.sempre ? 4 : o.recarga) * Progressao.casaMult();
@@ -2225,7 +2245,7 @@ const Objetos = /* @__PURE__ */ (() => {
     return pente;
   }, get trocando() {
     return trocando;
-  }, atual: () => slots[sel].k };
+  }, atual: () => slots[sel].k == "chinelo" && Habilidade.municao > 0 ? "bolo" : slots[sel].k };
 })();
 const Cachorro = /* @__PURE__ */ (() => {
   let lista = [], ap = 0, soou = 0, chega = 0, onda = 0;
@@ -2375,13 +2395,13 @@ const Cachorro = /* @__PURE__ */ (() => {
   } };
 })();
 const Habilidade = /* @__PURE__ */ (() => {
-  let fase = "", t = 0, resta = 0, disse = 0;
+  let fase = "", t = 0, resta = 0, disse = 0, municao = 0;
   const slot = { k: "pancar", cd: 0, max: 1 };
   const cfg = () => Personagens.eu.hab && Config.habilidades[Personagens.eu.hab.id];
   const OLHO = { 0: [48.6, 15.7, 53.4, 15.4], 1: [47.5, 16.5, 52.8, 16.5], 2: [46.8, 15.7, 52, 15.7], 3: [49.7, 15.5, 54.7, 15.5], 4: [64, 23.4, 68.3, 26.5], 5: [43.1, 18.6, 49.2, 17.8], 6: [62.4, 20.6, 67.2, 20.6], 7: [59.2, 20, 64.2, 20], 8: [52.1, 16.3, 57.5, 16.3], 9: [63.2, 22.4, 69, 24.6], 10: [48.6, 15.3, 53.9, 15.3], 11: [41.3, 16.3, 46.6, 16.3], 12: [55.2, 17.5, 60.5, 17.5], 13: [55, 17.5, 60, 17.5], 14: [55, 18, 60, 18], 15: [50.5, 15.4, 55.5, 15.4], 20: [50.3, 15.3, 55.6, 15.3], 21: [42, 18.9, 48, 18.2] };
   const zerar = () => {
     fase = "";
-    t = resta = 0;
+    t = resta = municao = 0;
     slot.cd = 0;
     const h = Personagens.eu.hab;
     slot.k = h ? h.id : "";
@@ -2393,6 +2413,15 @@ const Habilidade = /* @__PURE__ */ (() => {
       return 0;
     }
     slot.cd = slot.max = c.recarga;
+    if (c.municao) {
+      municao = c.municao;
+      Som.toca("din");
+      if (!disse || Math.random() < 0.25) {
+        disse = 1;
+        Combate.meu("cinco reais cada.", 1.5);
+      }
+      return 1;
+    }
     fase = "sai";
     t = 0;
     Som.toca("arr");
@@ -2462,6 +2491,10 @@ const Habilidade = /* @__PURE__ */ (() => {
     return !!fase;
   }, get ligada() {
     return resta > 0;
+  }, get municao() {
+    return municao;
+  }, gasta: () => {
+    municao--;
   }, ritmo: () => resta > 0 ? cfg().ritmo : 1 };
 })();
 const Mendigo = /* @__PURE__ */ (() => {
@@ -2720,7 +2753,7 @@ const Combate = /* @__PURE__ */ (() => {
     if (!p || P.caiu || !Objetos.slots.length || Jogo.estado != "jogo") return;
     const k = Objetos.atual(), o = Config.objetos[k], m = k == "revolver" ? primeiro(p.x, p.y) || mirar(p.x, p.y) : queda(k, mirar(p.x, p.y)), gas = 1 + 0.35 * Progressao.nv("gas");
     let x = m.x, y = m.y, r = o.raio || 0;
-    if (k == "panela" || k == "botijao") r *= gas;
+    if (k == "panela" || k == "botijao" || k == "bolo") r *= gas;
     else if (Progressao.nv("estouro") && !o.fixo) r = Math.max(r, 30 * gas);
     if (k == "jaca") r = Math.max(r, 24);
     if (k == "botijao") x += 71;
@@ -2786,7 +2819,7 @@ const Combate = /* @__PURE__ */ (() => {
     else {
       arremesso(k, m);
       const n = Progressao.nv("par") + 4 * Progressao.nv("chuva");
-      if (k == "chinelo" && n) extras(m, n);
+      if ((k == "chinelo" || k == "bolo") && n) extras(m, n);
     }
     return k;
   }
@@ -3036,6 +3069,12 @@ const Combate = /* @__PURE__ */ (() => {
       explodir(p.x, p.y, p.o.raio, p.dano);
       texto(p.x, p.y - 30, "TÁ PRONTO O FEIJÃO!", "#ffd24a", 11);
     },
+    bolo(p) {
+      explodir(p.x, p.y, p.o.raio, p.dano);
+      lascas(p.x, p.y, p.z + 6, "#f09ab0", 7, 130);
+      lascas(p.x, p.y, p.z + 6, "#7a3a1c", 7, 120);
+      lascas(p.x, p.y, p.z + 6, "#fff3d8", 5, 140);
+    },
     cadeira(p, z) {
       if (!z) {
         Som.toca("portao");
@@ -3118,19 +3157,19 @@ const Combate = /* @__PURE__ */ (() => {
       p.y = p.y0 + (p.y1 - p.y0) * a;
       p.z = p.z0 + (p.z1 - p.z0) * a + p.arco * 4 * a * (1 - a);
       p.r += p.o.giro * dt;
-      p.dano = p.o.dano * p.fraco * (p.k == "chinelo" ? Progressao.chineloMult() : Progressao.objMult());
+      p.dano = p.o.dano * p.fraco * (p.k == "chinelo" || p.k == "bolo" ? Progressao.chineloMult() : Progressao.objMult());
       const sc = Inimigos.sacos.find((s) => !s.fim && Math.abs(p.x - s.x) < 15 && Math.abs(p.z - s.z) < 17 && Math.abs(p.y - s.y) < 16);
       if (sc) {
         Inimigos.estoura(sc);
         p.fim = 1;
-        if (p.k != "chinelo" && p.k != "cadeira") efeito(p, null);
+        if (!["chinelo", "cadeira"].includes(p.k)) efeito(p, null);
         continue;
       }
       const bm = Inimigos.bombas.find((b) => !b.fim && Math.abs(p.x - b.x) < 14 && Math.abs(p.y - b.y) < 13 && p.z < 26);
       if (bm) {
         p.fim = 1;
         Inimigos.detona(bm);
-        if (p.k != "chinelo" && p.k != "cadeira") efeito(p, null);
+        if (!["chinelo", "cadeira"].includes(p.k)) efeito(p, null);
         continue;
       }
       let z = null;
@@ -3139,7 +3178,7 @@ const Combate = /* @__PURE__ */ (() => {
         p.ja.push(tc);
         p.fim = 1;
         noCarrinho(tc, p.dano);
-        if (p.k != "chinelo" && p.k != "cadeira") efeito(p, null);
+        if (!["chinelo", "cadeira"].includes(p.k)) efeito(p, null);
         continue;
       }
       if (p.x > M.gx(p.y)) for (const q of Inimigos.lista) {
@@ -3153,7 +3192,7 @@ const Combate = /* @__PURE__ */ (() => {
       if (!z && a >= 1 && p.alvo && !p.alvo.morto && !p.ja.includes(p.alvo) && !(p.alvo.dash > 0) && Math.abs(p.alvo.x - p.x) < 15) z = p.alvo;
       if (z) {
         p.ja.push(z);
-        const area = ["panela", "cafe", "sabao", "ventilador", "caixa", "botijao"].includes(p.k);
+        const area = ["bolo", "panela", "cafe", "sabao", "ventilador", "caixa", "botijao"].includes(p.k);
         if (!area) ferir(z, p.dano, { testa: p.testa && z == p.alvo || p.k == "jaca" && 0, emp: p.o.empurra || (p.k == "chinelo" ? 2.5 : 0) });
         if (p.k == "cadeira" && p.ja.length < p.o.fura && a < 1) continue;
         p.fim = 1;
@@ -3473,10 +3512,15 @@ const Combate = /* @__PURE__ */ (() => {
     if (!Inimigos.fila.length && !Inimigos.lista.length && h.t > 0.3) return q(...p.festa(t), 0, pula(-2));
     if (h.t < 0.24) {
       if (h.k == "revolver") return h.t < 0.1 ? arma(p.arma, -3, -2, -0.25) : arma(p.arma, 0, 0);
+      if (h.k == "bolo" && h.t < 0.12) return q(p.recarga[0], p.recarga[1]);
       return q("chinelo", h.t < 0.12 ? 2 : 3);
     }
     if (ap > 0) return q(...p.apito(ap), 0, ap > 0.45 && ap < 1 ? Math.round(Math.sin(t * 60)) : 0);
     if (s.k == "revolver") return Objetos.trocando > 0 ? arma(p.recarga, 0, 0, 0.7 + Math.sin(t * 16) * 0.12) : arma(p.arma, 0, 0);
+    if (s.k == "chinelo" && Habilidade.municao > 0) {
+      q(p.alto[0], p.alto[1], 0, Math.sin(t * 3) > 0.4 ? 1 : 0);
+      return A.por(X, A.obj("bolo"), x + p.alto[2] + 4, y - 15 + p.alto[3] + 8);
+    }
     const ativa = Interface.atira || h.t <= 1.2;
     if (!ativa && !Inimigos.lista.some((z) => z.x < Jogo.M.VW - 12) && s.k == "chinelo") return q(...p.espera(t));
     if (!s.novo && s.k != "chinelo") {
@@ -3811,17 +3855,17 @@ const Interface = (() => {
     }
     const r = Inimigos.fila.length + Inimigos.lista.length;
     por("faltam", Jogo.estado == "jogo" ? r == 1 ? "Falta 1 zumbi" : "Faltam " + r + " zumbis" : "");
-    const L = [...Objetos.slots, Cachorro.slot, ...Personagens.eu.hab ? [Habilidade.slot] : []], nome = (k2) => k2 == "assovio" ? "Assovio" : Config.habilidades[k2] ? Config.habilidades[k2].nome : Config.objetos[k2].nome, k = L.map((q) => q.k + (q.novo ? 1 : 0)).join() + Progressao.nv("cano") + Personagens.id;
+    const L = [...Objetos.slots, Cachorro.slot, ...Personagens.eu.hab ? [Habilidade.slot] : []], nome = (k2) => k2 == "assovio" ? "Assovio" : Config.habilidades[k2] ? Config.habilidades[k2].nome : Config.objetos[k2].nome, ic = (q) => q.k == "chinelo" && Habilidade.municao > 0 ? "bolo" : q.k == "revolver" && Progressao.nv("cano") ? "cano" : q.k, k = L.map((q) => ic(q) + (q.novo ? 1 : 0)).join() + Progressao.nv("cano") + Personagens.id;
     if (k != nSlots) {
       nSlots = k;
       $("mao").replaceChildren(...L.map((q, i) => {
         const b = document.createElement("button");
         b.dataset.i = i;
-        b.append(icone(q.k == "revolver" && Progressao.nv("cano") ? "cano" : q.k));
+        b.append(icone(ic(q)));
         const e = document.createElement("i");
         b.append(e);
         const t = document.createElement("span");
-        t.textContent = q.novo ? "Cadê?" : nome(q.k);
+        t.textContent = q.novo ? "Cadê?" : nome(ic(q) == "cano" ? q.k : ic(q));
         b.append(t);
         b.setAttribute("aria-label", nome(q.k));
         if (q.k == "assovio") b.className = "api";
@@ -3833,7 +3877,11 @@ const Interface = (() => {
       const q = L[i], c = q.cd > 0 && (q.novo || q.max > 0.6) ? q.cd / q.max : 0;
       b.children[1].style.transform = "scaleY(" + c + ")";
       b.classList.toggle("sel", i == Objetos.sel);
-      if (q == Habilidade.slot) b.classList.toggle("on", Habilidade.ligada || Habilidade.fora);
+      if (q == Habilidade.slot) b.classList.toggle("on", Habilidade.ligada || Habilidade.fora || Habilidade.municao > 0);
+      if (q == Habilidade.slot && q.k == "bolo") {
+        const t = "Bolo" + (Habilidade.municao ? ": " + Habilidade.municao : "");
+        if (b.children[2].textContent != t) b.children[2].textContent = t;
+      }
       b.classList.toggle("novo", !!q.novo);
       if (q.k == "revolver") {
         const t = Objetos.trocando > 0 ? "Recarga" : (Progressao.nv("cano") ? "Tiros: " : "Balas: ") + (Progressao.nv("infinita") ? "sim" : Objetos.pente);
