@@ -166,6 +166,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     churras: { hp: 2850, vel: 26, dano: 0, pts: 900, esc: 1.2, peso: 1, duro: 0.2, mole: 2, assa: 3, joga: 2.5, voo: 1.5, caes: 3, mais: 2, limite: 9, fome: 1.5, raiva: 2, couro: 1.45, comida: 3.2 },
     // líder do povo (subchefe da 15): com o megafone na mão chama capangas (levas, em ordem; a última repete) e leva só 'duro'
     // acabaram os capangas: joga o megafone no portão ('jogada' de dano) e fica correndo pela rua levando 'mole', até um assessor devolver. Depois de 'reserva' segundos ele arruma outro
+    // o assessor é sempre o nerd: 'couro' = vida a mais, 'desvia' = chance de escapar do que vem voando
     polit: {
       hp: 7e3,
       vel: 30,
@@ -177,9 +178,11 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
       mole: 5,
       jogada: 12,
       corre: 92,
-      assessor: 66,
-      pede: 1.8,
-      reserva: 20,
+      assessor: 72,
+      couro: 2.2,
+      desvia: 0.6,
+      pede: 1.4,
+      reserva: 15,
       levas: [{ comum: 8, geek: 5, traficante: 1 }, { comum: 8, geek: 7, traficante: 2, coach: 1 }, { comum: 9, geek: 8, traficante: 3, coach: 1, gari: 2 }, { comum: 10, geek: 9, traficante: 4, coach: 2, gari: 3 }]
     },
     // amontoado de idiotas: se arrasta e cospe gosma lenta, que estoura se levar pancada no ar. Pancada na testa com a boca aberta faz ele engolir (engole = dano extra)
@@ -1424,7 +1427,7 @@ const Inimigos = /* @__PURE__ */ (() => {
         z.dash = 0;
         continue;
       }
-      if (z.t == "geek" && geek(z, dt, lim)) continue;
+      if (z.t == "geek" && !z.traz && geek(z, dt, lim)) continue;
       if (z.seg > 0) {
         z.seg -= dt;
         z.vx = 0;
@@ -1691,8 +1694,9 @@ const Inimigos = /* @__PURE__ */ (() => {
     Combate.fala(z, f, 1.1);
   }
   function esquiva(z) {
-    if (z.dash > 0 || z.cura > 0 || z.st > 0 || z.danca > 0 || z.seg > 0 || z.modo != "anda" || z.fol > z.c.avanco * 0.6 || Math.random() > z.c.desvia) return;
-    avancar(z, "Speedrun!");
+    if (z.dash > 0 || z.cura > 0 || z.st > 0 || z.danca > 0 || z.seg > 0 || z.modo != "anda" || z.fol > (z.traz ? 0.5 : z.c.avanco * 0.6) || Math.random() > (z.traz ? Config.zumbis.polit.desvia : z.c.desvia)) return;
+    avancar(z, z.traz ? "com licença, assessoria." : "Speedrun!");
+    if (z.traz) z.fol = 2.2;
     Combate.texto(z.x, z.y - 70, "ESQUIVOU!", "#6cc0d8", 11);
   }
   function geek(z, dt, lim) {
@@ -2039,7 +2043,11 @@ const Inimigos = /* @__PURE__ */ (() => {
     if (meg && meg.e == "chao" && !lista.some((q) => q.traz && !q.morto) && (z.pedeT -= dt) <= 0) {
       z.pedeT = c.pede;
       z.pausa = 1.1;
-      const t = ["comum", "geek", "comum"][z.pedidos++ % 3], q = criar(t, M.VW + 14, M.Y0 + 16 + Math.random() * (M.Y1 - M.Y0 - 22));
+      z.pedidos++;
+      const q = criar("geek", M.VW + 14, M.Y0 + 16 + Math.random() * (M.Y1 - M.Y0 - 22));
+      q.hp = q.max = q.hp * c.couro;
+      q.fol = 0;
+      q.curou = 1;
       q.traz = 1;
       q.falou = 1;
       Combate.fala(z, pick(["assessor.", "alguém traz meu megafone.", "cadê o assessor."]), 1.6, 1);
@@ -2101,7 +2109,9 @@ const Inimigos = /* @__PURE__ */ (() => {
       Som.toca("quica");
       return 1;
     }
-    const v = P.c.assessor * M.ritmo ** 0.4, p = Math.min(d, v * dt);
+    z.fol = (z.fol || 0) - dt;
+    if (z.dash > 0) z.dash -= dt;
+    const v = P.c.assessor * (z.dash > 0.12 ? 2.6 : 1) * M.ritmo ** 0.4, p = Math.min(d, v * dt);
     z.x += dx / d * p;
     z.y += dy / d * p;
     z.vx = dx / d * v;
