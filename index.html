@@ -85,8 +85,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     jaca: { nome: "Jaca", dano: 110, vel: 200, recarga: 5, arco: 54, giro: 6, raio: 15, peso: 8 },
     caixa: { nome: "Caixa de som", dano: 5, vel: 200, recarga: 7, arco: 36, giro: 5, raio: 46, peso: 6 },
     // só na caçamba da picape (estrada:1); amb = sai na casa e na caçamba
-    // carta Cola com mentos: botão próprio. sacode = segundos chacoalhando, jorra = segundos de jato, dano a cada décimo, longe = alcance, sempre = recarga
-    cola: { nome: "Cola", dano: 17, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 13 },
+    // carta Cola com mentos: botão próprio. empurra = pixels por segundo. sacode = segundos chacoalhando, jorra = segundos de jato, dano a cada décimo, longe = alcance, sempre = recarga
+    cola: { nome: "Cola", dano: 17, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 150, pesados: { pedreiro: 0.25, tio: 0.25, monte: 0.25, carrinho: 0.6, churras: 0, polit: 0 } },
     engradado: { nome: "Engradado", dano: 46, vel: 215, recarga: 4, arco: 40, giro: 8, raio: 32, peso: 10, estrada: 1 },
     barril: { nome: "Barril", dano: 70, vel: 200, recarga: 6, arco: 30, giro: 7, raio: 14, peso: 8, estrada: 1 },
     gelo: { nome: "Gelo", dano: 6, vel: 220, recarga: 4.5, arco: 32, giro: 10, raio: 34, peso: 8, estrada: 1 },
@@ -145,7 +145,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     novato: { hp: 34, vel: 27, dano: 4, pts: 25, esc: 1, espera: 5, corre: 1.9, zigue: 68, vira: [0.35, 0.85] },
     // traficante: para longe e atira no portão; acertar enquanto ele mira estraga o tiro. Acabaram as rodadas, vem na faca
     traficante: { hp: 64, vel: 18, dano: 8, pts: 45, esc: 1, mira: 1.3, tiro: 5, tiros: 2, descansa: 2.2, rodadas: 3 },
-    // pedreiro: lentíssimo e parrudo. Vida e dano são sempre os mesmos, em qualquer onda (fixo); firme = não é empurrado
+    // pedreiro: lentíssimo e parrudo. Vida e dano são sempre os mesmos, em qualquer onda (fixo); firme = só o jato de cola empurra
     // no portão dá uma pazada e liga a furadeira: o dano por segundo começa em 'ini', dobra a cada 'dobra' segundos até 'max' e zera se ele for atordoado
     pedreiro: { hp: 600, vel: 4.5, dano: 5, pts: 150, esc: 1, fixo: 1, firme: 1, ini: 1, dobra: 6, max: 12 },
     coach: { hp: 55, vel: 14, dano: 5, pts: 40, esc: 1, motiva: 1.65, folego: 5.5 },
@@ -3698,19 +3698,26 @@ const Jato = /* @__PURE__ */ (() => {
       ang += Math.max(-3.5 * dt, Math.min(3.5 * dt, d));
       tic -= dt;
       const b = bico(), ux = Math.cos(ang), uy = Math.sin(ang), L = alcance();
+      const dentro = (x, y, r) => {
+        const dx = x - b.x, dy = y - b.y, s = dx * ux + dy * uy;
+        return s > 0 && s < L && Math.abs(dy * ux - dx * uy) < 16 + s * 0.1 + r;
+      }, pega = (z) => {
+        const h = Inimigos.alt(z);
+        return z.x < Jogo.M.VW + 14 && (dentro(z.x, z.y - h * 0.5, h * 0.26) || dentro(z.x, z.y - 8, 6));
+      };
+      for (const z of Inimigos.lista) if (!z.morto && !(z.nasce > 0) && pega(z)) {
+        const p = o.pesados[z.t] ?? 1;
+        if (z.x < Jogo.M.VW - 8) z.x = Math.min(Jogo.M.VW - 8, z.x + o.empurra * p * dt);
+        if (p && Math.random() < dt * 9) Combate.lascas(z.x - 6, z.y, 3, "#fff3d8", 1, 45);
+      }
       if (tic <= 0) {
         tic = 0.1;
         tic2++;
         Som.toca("jato");
-        const dentro = (x, y, r) => {
-          const dx = x - b.x, dy = y - b.y, s = dx * ux + dy * uy;
-          return s > 0 && s < L && Math.abs(dy * ux - dx * uy) < 8 + s * 0.1 + r;
-        };
         for (const z of [...Inimigos.lista]) {
-          const h = Inimigos.alt(z);
-          if (z.x < Jogo.M.VW + 14 && (dentro(z.x, z.y - h * 0.5, h * 0.26) || dentro(z.x, z.y - 8, 6))) {
+          if (pega(z)) {
             const f0 = z.fl;
-            Combate.ferir(z, o.dano * Progressao.objMult(), { area: 1, emp: o.empurra, mudo: Math.random() < 0.8 });
+            Combate.ferir(z, o.dano * Progressao.objMult(), { area: 1, mudo: Math.random() < 0.8 });
             if (tic2 % 3) z.fl = f0;
           }
         }
