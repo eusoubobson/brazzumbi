@@ -731,10 +731,10 @@ const Arte = (() => {
     return c;
   }
   const obj = (k) => peca("o" + k, 24, 24, 12, 12, OBJ[k]);
-  const RUAS = { casa: [[4, "AÇOUGUE"], [3, "LAN HOUSE"], [0], [7], [2, "FUNERÁRIA"], [4, "DENTISTA"], [1], [3, "VENDE-SE"]], casa2: [[3, "BORRACHARIA"], [1], [4, "PADARIA"], [6.5, "IGREJA"], [2, "DEPÓSITO"], [1], [3, "SINUCA"], [4, "ALUGA-SE"]] };
+  const RUAS = [[4, "AÇOUGUE"], [3, "LAN HOUSE"], [0], [7], [2, "FUNERÁRIA"], [4, "DENTISTA"], [1], [3, "VENDE-SE"]];
   function fundo(M) {
     if (M.fase == "estrada") return Estrada.montar(M);
-    const nova = M.fase == "casa2";
+    if (M.fase == "casa2") return Sitio.montar(M);
     const c = tela(M.VW, M.VH), g = c.getContext("2d");
     g.imageSmoothingEnabled = false;
     g.lineJoin = g.lineCap = "round";
@@ -795,7 +795,7 @@ const Arte = (() => {
     let px = 0;
     M.loira = M.casal = null;
     for (let i = 0, x = x0; x < VW; i++, x += K.w) {
-      const RUA = RUAS[M.fase] || RUAS.casa, [q0, n] = RUA[i % RUA.length], q = q0 == 6.5 ? 3 : q0, y = q == 7 ? trago(x) : casa(q, x);
+      const RUA = RUAS, [q0, n] = RUA[i % RUA.length], q = q0 == 6.5 ? 3 : q0, y = q == 7 ? trago(x) : casa(q, x);
       if (q == 7 && !M.casal) M.casal = { x, y, nome };
       if (i == 4) px = x + (nome == "alta" ? -1 : 3);
       if (q == 0 && !M.loira) M.loira = { x, y, nome };
@@ -862,11 +862,7 @@ const Arte = (() => {
     R("#6c727a", 0, Y1 + 7, VW, 3);
     R("#5f656d", 0, Y1 + 10, VW, VH);
     for (let x = -20; x < VW; x += 46) ln("#454a53", [x + 14, Y1 + 10], [x, VH]);
-    if (nova) {
-      const x = VW - 8, y = Y0 + 9;
-      O(g, "#2a2c35", x - 60, y, 62, 5, 0);
-      por(g, quadro("picape", "bate", 2), x, y);
-    } else {
+    {
       const x = VW - 44, y = Y0 + 5;
       g.lineWidth = 1.3;
       g.strokeStyle = "#1d1a22";
@@ -936,8 +932,8 @@ const Arte = (() => {
       g.font = '13px "Jersey 10"';
       g.textAlign = "center";
       const tx = Math.round(mx + mw / 2) - 3;
-      g.fillText(nova ? "VOLTO" : "A VÓ", tx, my + 15);
-      g.fillText(nova ? "JÁ" : "MATA", tx, my + 25);
+      g.fillText("A VÓ", tx, my + 15);
+      g.fillText("MATA", tx, my + 25);
     }
     return c;
   }
@@ -1018,6 +1014,312 @@ const Arte = (() => {
     X.fillRect(Math.round(L.x + 10 * a), Math.round(L.y + K.h * 0.198) - (t * 7 % 2 < 1 ? 1 : 0), 1, 2);
   }
   return { carta, casas: (n) => folhas["casas-" + n], casal, quadro, pedaco, folhaOk, reduzir, luz, F, O, LN, por, obj, fundo, loira };
+})();
+const Sitio = /* @__PURE__ */ (() => {
+  function montar(M) {
+    const { VW, VH, Y0, Y1 } = M, A = Arte, LN = A.LN, cal = Y0 - (VH < 190 ? 9 : 13), c = document.createElement("canvas");
+    c.width = VW;
+    c.height = VH;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    let sd = 37;
+    const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const R = (cor, x, y, w, h) => {
+      g.fillStyle = cor;
+      g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }, T = (s2, cor, x, y, f = 13) => {
+      g.fillStyle = cor;
+      g.textAlign = "center";
+      g.font = f + 'px "Jersey 10"';
+      g.fillText(s2, Math.round(x), Math.round(y));
+    }, B = (cor, x, y, w, h) => {
+      R(LN, x - 1, y - 1, w + 2, h + 2);
+      R(cor, x, y, w, h);
+    }, ln = (cor, ...p) => {
+      for (let i = 1; i < p.length; i++) {
+        const [a, b] = p[i - 1], [d, e] = p[i], n = Math.max(Math.abs(d - a), Math.abs(e - b), 1);
+        for (let k = 0; k <= n; k++) R(cor, a + (d - a) * k / n, b + (e - b) * k / n, 1, 1);
+      }
+    };
+    M.loira = M.casal = null;
+    const gx = M.gx, x0 = 66 + M.OX, L = VW - x0, X = (f) => Math.round(x0 + L * f);
+    let s = g.createLinearGradient(0, 0, 0, cal);
+    s.addColorStop(0, "#231f3a");
+    s.addColorStop(0.38, "#54406e");
+    s.addColorStop(0.68, "#b8646e");
+    s.addColorStop(0.88, "#f07a4a");
+    s.addColorStop(1, "#ffd24a");
+    g.fillStyle = s;
+    g.fillRect(0, 0, VW, cal);
+    for (let i = 0; i < 34; i++) R(r() < 0.4 ? "#fff3d8" : "#a39292", r() * VW, r() * cal * 0.4, 1, 1);
+    {
+      const x = X(0.4);
+      A.O(g, "#ffd24a", x, cal - 13, 15, 15, 0);
+      A.O(g, "#fff3d8", x, cal - 13, 11, 11, 0);
+    }
+    for (const [y, w, x] of [[0.42, 60, 0.1], [0.5, 90, 0.62], [0.6, 50, 0.36], [0.66, 70, 0.85], [0.36, 44, 0.5]]) {
+      R("#7a2a55", X(x), cal * y, w, 2);
+      R("#c2497e", X(x) + 6, cal * y + 2, w - 16, 1);
+    }
+    for (let x = 0; x < VW; x++) {
+      const a = 17 + Math.sin(x * 0.021) * 8 + Math.sin(x * 0.053 + 1) * 4;
+      R("#5a3a5c", x, cal - a, 1, a);
+    }
+    for (let x = 0; x < VW; x++) {
+      const a = 8 + Math.sin(x * 0.034 + 2) * 4 + Math.sin(x * 0.09) * 2;
+      R("#33284a", x, cal - a, 1, a);
+    }
+    {
+      const x = X(0.95), y = cal - 46;
+      ln("#33284a", [x - 5, cal - 8], [x, y], [x + 5, cal - 8]);
+      for (let i = 0; i < 5; i++) ln("#33284a", [x - 4 + i * 0.7, cal - 12 - i * 7], [x + 4 - i * 0.7, cal - 16 - i * 7]);
+      R("#d8432f", x - 1, y - 2, 2, 2);
+    }
+    R("#3f6b2e", 0, cal - 5, VW, Y0 - cal + 5);
+    for (let x = 0; x < VW; x += 2) R(r() < 0.5 ? "#37573a" : "#5f9a3e", x, cal - 5 - r() * 3, 2, 3);
+    for (let i = 0; i < VW * 0.7; i++) R(["#5f9a3e", "#37573a", "#8fb046", "#22382a"][r() * 4 | 0], r() * VW, cal - 3 + r() * (Y0 - cal), 1 + r() * 3, 1);
+    const arvore = (x, y, k) => {
+      R(LN, x - 3 * k, y - 26 * k, 6 * k, 26 * k);
+      R("#5e3826", x - 2 * k, y - 26 * k, 4 * k, 26 * k);
+      R("#8a5238", x - 2 * k, y - 26 * k, 1.2 * k, 26 * k);
+      for (const [a, b, w] of [[0, -40, 17], [-13, -32, 12], [13, -33, 13], [2, -30, 14]]) {
+        A.O(g, LN, x + a * k, y + b * k, (w + 1) * k, w * 0.72 * k + 1, 0);
+      }
+      for (const [a, b, w] of [[0, -40, 17], [-13, -32, 12], [13, -33, 13], [2, -30, 14]]) A.O(g, "#22382a", x + a * k, y + b * k, w * k, w * 0.72 * k, 0);
+      for (let i = 0; i < 60 * k; i++) {
+        const q = r() * 6.283, w = r() ** 0.6;
+        R(r() < 0.45 ? "#5f9a3e" : "#3f6b2e", x + Math.cos(q) * 24 * w * k, y - 37 * k + Math.sin(q) * 12 * w * k - 2, 2, 1);
+      }
+      for (let i = 0; i < 7; i++) R("#e89a35", x - 20 * k + r() * 40 * k, y - 40 * k + r() * 16 * k, 2, 2);
+    };
+    arvore(X(0.035) + 4, cal + 4, 1.05);
+    arvore(X(0.83), cal + 1, 1.15);
+    for (let x = X(0); x < VW; x += 26) {
+      R(LN, x - 1, cal - 12, 4, 15);
+      R("#8a7458", x, cal - 11, 2, 13);
+    }
+    for (const h of [9, 5]) for (let x = X(0); x < VW; x++) if (x % 9) R("#383c45", x, cal - h + Math.round(Math.sin((x - X(0)) % 26 / 26 * 3.14)), 1, 1);
+    {
+      const w = Math.min(84, L * 0.22), x = X(0.12), h = 40, y = cal + 3 - h;
+      B("#8a5238", x, y, w, h);
+      for (let i = 0; i < w; i += 6) {
+        R("#5e3826", x + i, y, 1, h);
+        if (r() < 0.5) R("#c98556", x + i + 2, y + r() * h * 0.6, 1, 8);
+      }
+      R("#1a1420", x + w * 0.42, y + 17, w * 0.34, h - 17);
+      R("#2a2030", x + w * 0.42, y + 17, w * 0.34, 3);
+      R("#e89a35", x + w * 0.5, y + 23, 3, 3);
+      B("#6cc0d8", x + 6, y + 18, 13, 10);
+      R("#24446a", x + 6, y + 23, 13, 1);
+      R("#24446a", x + 12, y + 18, 1, 10);
+      R(LN, x - 6, y - 7, w + 12, 9);
+      for (let i = 0; i < w + 10; i += 4) {
+        R("#a39292", x - 5 + i, y - 6, 2, 7);
+        R("#6c727a", x - 3 + i, y - 6, 2, 7);
+        if (r() < 0.25) R("#b8662a", x - 5 + i, y - 3, 3, 3);
+      }
+      B("#fff3d8", x + 5, y + 1, w - 10, 12);
+      T("BORRACHARIA", "#a3232a", x + w / 2, y + 11, w < 74 ? 10 : 13);
+      for (const [a, n] of [[w + 7, 4], [w + 21, 2]]) for (let i = 0; i < n; i++) {
+        const yy = cal + 2 - i * 6;
+        A.O(g, LN, x + a, yy - 2, 8, 4, 0);
+        A.O(g, "#383c45", x + a, yy - 3, 7, 3, 0);
+        A.O(g, "#0d0a12", x + a, yy - 3.5, 3.5, 1.3, 0);
+      }
+    }
+    {
+      const w = Math.min(128, L * 0.33), x = X(0.44), y = cal - 54, p = cal + 4;
+      R("#4d4036", x + 16, y + 17, w - 32, p - y - 17);
+      R("#6b5845", x + 16, y + 17, w - 32, 3);
+      B("#24446a", x + 26, y + 27, 24, 15);
+      R("#7299ab", x + 27, y + 28, 9, 5);
+      ln("#8a5238", [x + 25, y + 28], [x + 51, y + 41]);
+      ln("#8a5238", [x + 25, y + 41], [x + 51, y + 28]);
+      B("#5e3826", x + w - 48, y + 25, 15, p - y - 25);
+      R("#8a5238", x + w - 46, y + 27, 11, p - y - 29);
+      R("#e89a35", x + w - 37, y + 42, 1, 2);
+      for (const a of [8, w - 13]) {
+        B("#d8cdb8", x + a, y + 12, 5, p - y - 12);
+        R("#a3232a", x + a, y + 32, 5, 5);
+      }
+      B("#d8cdb8", x - 4, y, w + 8, 14);
+      R("#a3232a", x - 4, y + 10, w + 8, 4);
+      R("#fff3d8", x - 4, y, w + 8, 1);
+      T("ÚLTIMO POSTO", "#24446a", x + w / 2, y + 10);
+      for (const a of [w * 0.36, w * 0.6]) {
+        B("#a3232a", x + a, cal - 17, 11, 21);
+        R("#d8432f", x + a, cal - 17, 3, 21);
+        R("#16221c", x + a + 2, cal - 14, 7, 5);
+        R("#8fb046", x + a + 3, cal - 13, 3, 2);
+        R(LN, x + a + 12, cal - 12, 2, 9);
+        R("#57455a", x + a + 13, cal - 4, 1, 4);
+      }
+      const q = x - 25;
+      R(LN, q + 5, y + 10, 4, p - y - 10);
+      R("#6c727a", q + 6, y + 10, 2, p - y - 10);
+      B("#1f5a4a", q - 7, y - 5, 29, 30);
+      T("GASOLINA", "#fff3d8", q + 7, y + 4, 9);
+      T("ACABOU", "#ffd24a", q + 7, y + 13, 10);
+      T("ETANOL", "#fff3d8", q + 7, y + 22, 9);
+    }
+    R("#5e3826", 0, Y0 - 3, VW, 3);
+    s = g.createLinearGradient(0, Y0, 0, Y1 + 8);
+    s.addColorStop(0, "#8a5a3c");
+    s.addColorStop(1, "#a3744c");
+    g.fillStyle = s;
+    g.fillRect(0, Y0, VW, Y1 - Y0 + 9);
+    for (let i = 0; i < VW * 2; i++) R(["#7d5a52", "#8a5238", "#c98556", "#a8906e"][r() * 4 | 0], r() * VW, Y0 + 1 + r() * (Y1 - Y0 + 6), 1 + r() * 5, 1);
+    const H = Y1 - Y0;
+    for (const f of [0.26, 0.4, 0.68, 0.82]) for (let x = x0; x < VW; x++) {
+      const y = Y0 + H * f + Math.sin(x * 0.02 + f * 3) * 2;
+      R("#7a4a34", x, y, 1, 3);
+      if (x % 4 < 2) R("#5e3826", x, y + 1, 1, 1);
+    }
+    for (let x = x0; x < VW; x += 3) if (r() < 0.5) {
+      const y = Y0 + H * 0.54 + Math.sin(x * 0.02) * 2;
+      R(r() < 0.5 ? "#5f9a3e" : "#8fb046", x, y - r() * 3, 1, 3);
+    }
+    for (const [f, h, w] of [[0.24, 0.14, 17], [0.6, 0.93, 22], [0.9, 0.5, 14]]) {
+      const x = X(f), y = Y0 + H * h;
+      A.O(g, "#5e3826", x, y, w + 2, 4.5, 0);
+      A.O(g, "#54406e", x, y, w, 3.3, 0);
+      R("#b8646e", x - w * 0.4, y - 1, w * 0.6, 1);
+      R("#f0b07a", x - w * 0.1, y, w * 0.4, 1);
+    }
+    for (let i = 0; i < 16; i++) {
+      const x = x0 + 20 + r() * (L - 20), y = Y0 + 5 + r() * (H - 6);
+      R(LN, x - 1, y - 1, 5, 4);
+      R("#a39292", x, y, 3, 2);
+      R("#d8cdb8", x, y, 2, 1);
+    }
+    R("#37573a", 0, Y1 + 8, VW, VH);
+    for (let x = 0; x < VW; x += 2) {
+      const a = 2 + r() * 5;
+      R(["#5f9a3e", "#3f6b2e", "#8fb046"][r() * 3 | 0], x, Y1 + 9 - a, 1, a + 2);
+    }
+    {
+      const x = X(0.79), t = 3;
+      for (let y = t; y < Y0 - 1; y++) {
+        const d = Math.round((Y0 - y) * 0.04);
+        R(LN, x - 3 + d, y, 7, 1);
+        R("#6b4a34", x - 2 + d, y, 5, 1);
+        R("#8a5238", x - 2 + d, y, 1, 1);
+      }
+      R(LN, x - 9, t + 5, 27, 4);
+      R("#6b4a34", x - 8, t + 6, 25, 2);
+      for (const [a, b] of [[-7, 0], [14, 3]]) {
+        const f = (p, q, u, v, w) => {
+          const n = Math.abs(u - p);
+          for (let i = 0; i <= n; i++) R("#1a1420", p + (u - p) * i / n, q + (v - q) * i / n + Math.sin(i / n * 3.14) * w, 1, 1);
+        };
+        f(x + a, t + 5, 0, t + 16 + b, 9);
+        f(x + a, t + 5, VW, t + 9 + b, 6);
+      }
+      R(LN, x - 20, t + 13, 20, 2);
+      R("#57455a", x - 23, t + 12, 9, 4);
+      R("#ffd24a", x - 21, t + 16, 5, 2);
+      M.poste = { x: x - 19, y: t + 18 };
+    }
+    {
+      const x = VW - 8, y = Y0 + 9;
+      A.O(g, "#5e3826", x - 60, y, 62, 5, 0);
+      A.por(g, A.quadro("picape", "bate", 2), x, y);
+    }
+    const chao = new Path2D(`M-4 ${Y0 - 14}H${gx(Y0)}L${gx(Y1 + 8)} ${Y1 + 8}V${VH}H-4Z`);
+    g.save();
+    g.clip(chao);
+    R("#7a4a34", 0, Y0 - 16, 140, VH);
+    for (let y = Y0 - 14, i = 0; y < VH; y += 8, i++) {
+      R("#42261c", 0, y, 140, 1);
+      R("#8a5238", 0, y + 1, 140, 1);
+      for (let x = i % 2 * 21 - 6; x < 130; x += 42) {
+        R("#42261c", x, y, 1, 8);
+        R("#1a1420", x + 3, y + 4, 1, 1);
+      }
+      for (let k = 0; k < 5; k++) R("#5e3826", r() * 110, y + 3 + r() * 4, 5 + r() * 10, 1);
+    }
+    g.restore();
+    {
+      const w = 60 + M.OX, yb = Y0 - 12, t = Math.max(10, yb - 68);
+      R(LN, 0, t, w + 1, yb - t);
+      R("#d8cdb8", 0, t, w, yb - t);
+      R("#2f76a8", 0, yb - 15, w, 15);
+      R("#24446a", 0, yb - 15, w, 1);
+      for (let i = 0; i < 26; i++) R(r() < 0.6 ? "#a8906e" : "#a39292", r() * w, t + 4 + r() * (yb - t - 22), 2 + r() * 6, 1);
+      for (const [a, b] of [[w - 15, yb - 34], [6, yb - 24]]) {
+        R("#b8662a", a, b, 8, 5);
+        R("#8a5238", a + 1, b + 2, 6, 1);
+      }
+      const jx = Math.round(w * 0.42), jy = t + 17;
+      R(LN, jx - 13, jy - 1, 26, 23);
+      R("#24446a", jx - 12, jy, 5, 21);
+      R("#24446a", jx + 7, jy, 5, 21);
+      for (let i = 2; i < 20; i += 3) {
+        R("#2f76a8", jx - 11, jy + i, 3, 1);
+        R("#2f76a8", jx + 8, jy + i, 3, 1);
+      }
+      R("#ffd24a", jx - 6, jy + 1, 12, 19);
+      R("#e89a35", jx - 6, jy + 13, 12, 7);
+      R(LN, jx, jy, 1, 21);
+      R(LN, jx - 6, jy + 9, 12, 1);
+      M.jan = { x: jx, y: jy + 9 };
+      for (let j = 0; j < 3; j++) for (let x = -2 - j % 2 * 3; x < w + 5; x += 6) {
+        R(LN, x, t - 9 + j * 5, 7, 7);
+        R(["#b8662a", "#8a3a24", "#c98556"][r() * 3 | 0], x + 1, t - 8 + j * 5, 5, 5);
+        R("#5e3826", x + 1, t - 4 + j * 5, 5, 1);
+      }
+      R(LN, 0, t + 7, w + 5, 2);
+      const mx = w + 3, mw = Math.max(27, gx(Y0) - mx - 4), my = Y0 - 42;
+      R(LN, mx + 4, my + 20, 4, 14);
+      R(LN, mx + mw - 8, my + 20, 4, 14);
+      R("#8a5238", mx + 5, my + 20, 2, 13);
+      R("#8a5238", mx + mw - 7, my + 20, 2, 13);
+      B("#c98556", mx, my, mw, 23);
+      R("#8a5238", mx, my + 11, mw, 1);
+      T("VOLTO", "#42261c", mx + mw / 2, my + 10);
+      T("JÁ", "#42261c", mx + mw / 2, my + 21);
+    }
+    return c;
+  }
+  function porteira(X, pt, cor, f) {
+    const LN = Arte.LN, n = 11, risca = (P, w, c) => {
+      for (const [k, q] of [[LN, w + 2.2], [c, w]]) {
+        X.beginPath();
+        P.forEach((p, i) => i ? X.lineTo(...p) : X.moveTo(...p));
+        X.strokeStyle = k;
+        X.lineWidth = k == LN && c != LN ? w + 2.2 : q;
+        X.lineCap = "butt";
+        X.stroke();
+      }
+    }, fila = (h) => Array.from({ length: n + 1 }, (_, i) => pt(i / n, h));
+    risca([pt(0.04, 4), pt(0.5, 42)], 3, "#5e3826");
+    risca([pt(0.96, 4), pt(0.5, 42)], 3, "#5e3826");
+    for (const h of [7, 19, 31, 43]) {
+      risca(fila(h), 5.5, cor);
+      X.beginPath();
+      fila(h + 1.5).forEach((p, i) => i ? X.lineTo(...p) : X.moveTo(...p));
+      X.strokeStyle = "#ffffff38";
+      X.lineWidth = 1;
+      X.stroke();
+    }
+    for (const k of [0.02, 0.5, 0.98]) risca([pt(k, 2), pt(k, 48)], 4, cor);
+  }
+  function mourao(X, x, y, H) {
+    const A = Arte;
+    X.lineWidth = 1.6;
+    X.strokeStyle = A.LN;
+    A.F(X, "#6b4a34", `M${x - 6} ${y + 2}V${y - H - 7}L${x - 3} ${y - H - 10}H${x + 4}L${x + 6} ${y - H - 6}V${y + 2}Z`);
+    X.fillStyle = "#8a5238";
+    X.fillRect(x - 4, y - H - 5, 2, H + 4);
+    X.fillStyle = "#42261c";
+    X.fillRect(x + 2, y - H + 6, 2, 9);
+    X.fillRect(x + 1, y - 18, 2, 8);
+    X.fillStyle = "#c98556";
+    X.fillRect(x - 3, y - H - 9, 6, 2);
+    X.fillStyle = "#a39292";
+    for (const h of [14, 16, 18]) X.fillRect(x - 6, y - H + h, 12, 1);
+  }
+  return { montar, porteira, mourao };
 })();
 const Som = /* @__PURE__ */ (() => {
   let A, mudo = 0, buf, prox = 0, pass = 0, n = 0;
@@ -1241,7 +1543,7 @@ const Personagens = /* @__PURE__ */ (() => {
       chinelo: "lata",
       arma: "Latinha",
       // as cartas de chinelo falam de latinha quando ele joga
-      cartas: { chinelo: { nome: "Latinha cheia", txt: "+60% de dano na latinha.", ic: "latao" }, braco: { txt: "Latinha 25% mais rápida." }, par: { nome: "Pague uma, leve duas", txt: "Joga duas latinhas por vez.", ic: "latapar" }, quica: { nome: "Latinha amassada", txt: "A latinha quica em até 4 zumbis.", ic: "lataquica" }, chuva: { nome: "Chuva de latinha", txt: "+4 latinhas por arremesso.", ic: "latachuva" } },
+      cartas: { chinelo: { nome: "Latinha cheia", txt: "+60% de dano na latinha. Dá pena jogar.", ic: "latao" }, braco: { txt: "Latinha 25% mais rápida." }, par: { nome: "Pague uma, leve duas", txt: "Joga duas latinhas por vez.", ic: "latapar" }, quica: { nome: "Latinha amassada", txt: "A latinha quica em até 4 zumbis.", ic: "lataquica" }, chuva: { nome: "Chuva de latinha", txt: "+4 latinhas por arremesso.", ic: "latachuva" } },
       tranca: "Vença o chefe da onda 10.",
       hab: { id: "canudo", txt: "Canudinho: bebe um barril. Dano 3x, mira torta." },
       falas: { politico: "esse tá pior que eu.", perdeu: "deixa.", provoca: "essa tava vazia.", tedio: "a pia tá cheia de louça." },
@@ -5014,7 +5316,7 @@ const Combate = /* @__PURE__ */ (() => {
       X.translate(-M.gx(y1), -y1);
     }
     X.lineJoin = "round";
-    const cor = f > 0.6 ? M.fase == "casa2" ? "#5a549a" : "#1f8a7c" : f > 0.3 ? "#b8662a" : "#a3232a", pt = (k, h) => {
+    const cor = f > 0.6 ? M.fase == "casa2" ? "#a3805c" : "#1f8a7c" : f > 0.3 ? "#b8662a" : "#a3232a", pt = (k, h) => {
       const y = y0 + (y1 - y0) * k;
       return [M.gx(y) + b * Math.sin(k * 3.14) + (1 - f) * Math.sin(k * 17) * 4 * (h / H), y - h];
     };
@@ -5031,18 +5333,22 @@ const Combate = /* @__PURE__ */ (() => {
       X.lineWidth = w;
       X.stroke();
     };
-    for (const pass of [0, 1]) for (let i = 0; i <= n; i++) {
-      const k = i / n, a = pt(k, 0), c = pt(k, H + (i % 2 ? 0 : 4));
-      X.beginPath();
-      X.moveTo(...a);
-      X.lineTo(...c);
-      X.lineWidth = pass ? 2.6 : 4.6;
-      X.strokeStyle = pass ? cor : A.LN;
-      X.lineCap = "round";
-      X.stroke();
+    const sitio = M.fase == "casa2";
+    if (sitio) Sitio.porteira(X, pt, cor, f);
+    else {
+      for (const pass of [0, 1]) for (let i = 0; i <= n; i++) {
+        const k = i / n, a = pt(k, 0), c = pt(k, H + (i % 2 ? 0 : 4));
+        X.beginPath();
+        X.moveTo(...a);
+        X.lineTo(...c);
+        X.lineWidth = pass ? 2.6 : 4.6;
+        X.strokeStyle = pass ? cor : A.LN;
+        X.lineCap = "round";
+        X.stroke();
+      }
+      viga(5, 3.5, cor);
+      viga(H - 7, 3.5, cor);
     }
-    viga(5, 3.5, cor);
-    viga(H - 7, 3.5, cor);
     if (nv > 0) viga(18, 5, "#a8703f");
     if (nv > 1) viga(29, 5, "#a8703f");
     if (nv > 2) viga(12, 3, "#c9d2da");
@@ -5064,6 +5370,10 @@ const Combate = /* @__PURE__ */ (() => {
     X.restore();
     for (const y of [y0, y1]) {
       const x = M.gx(y);
+      if (sitio) {
+        Sitio.mourao(X, x, y, H);
+        continue;
+      }
       X.lineWidth = 1.6;
       X.strokeStyle = A.LN;
       A.F(X, "#fff3d8", `M${x - 5} ${y + 2}V${y - H - 6}H${x + 5}V${y + 2}Z`);
@@ -5401,7 +5711,7 @@ const Combate = /* @__PURE__ */ (() => {
 const Progressao = /* @__PURE__ */ (() => {
   const st = { onda: 1, pts: 0, mortos: 0, nv: {}, ofertas: null, assoviou: 0 };
   const CARTAS = [
-    { id: "porte", r: "rara", nome: "Porte de arma", txt: "Libera o rifle.", ic: "rifle" },
+    { id: "porte", r: "rara", nome: "Porte de arma", txt: "Libera o rifle. O cartório já era zumbi.", ic: "rifle" },
     { id: "municao", r: "rara", max: 3, pre: "porte", nome: "Caixa de bala", get txt() {
       return nv("cano") ? "+1 tiro e +40% de dano na escopeta." : nv("infinita") ? "O rifle esquenta menos e ganha +40% de dano." : "+3 balas e +40% de dano no rifle.";
     }, ic: "balas" },
@@ -5418,25 +5728,27 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "bicho", r: "comum", max: 3, nome: "Jogo do bicho", txt: "+10% de chance de dano em dobro. Vale para tudo.", ic: "bicho" },
     { id: "peso", r: "comum", max: 3, nome: "Móvel de herança", txt: "+60% de dano nos objetos.", ic: "bau" },
     { id: "mao", r: "rara", nome: "Mais uma mão", txt: "+1 objeto na mão.", ic: "sacola" },
-    { id: "cola", r: "epica", nome: "Cola com mentos", txt: "Item fixo. O jato empurra e finaliza os fracos.", ic: "cola" },
+    { id: "cola", r: "epica", nome: "Cola com mentos", txt: "Item fixo. O jato empurra. Quem tem pouca vida não volta.", ic: "cola" },
     { id: "estouro", r: "epica", nome: "Tudo com pólvora", txt: "Todo objeto explode ao cair.", ic: "pavio" },
     { id: "gas", r: "rara", max: 2, nome: "Vazamento de gás", txt: "Explosões 35% maiores e mais fortes.", ic: "fogo" },
     { id: "vo", r: "epica", max: 2, nome: "Vó na janela", get txt() {
-      return nv("vo") ? "A vó joga quase 2x mais rápido." : "A vó joga chinelos da janela.";
+      return nv("vo") ? "A vó joga quase 2x mais rápido." : "Chinelos saem da janela. Ninguém nunca viu a vó.";
     }, ic: "janela" },
     // um dos dois por partida (st.amigo); a lendária traz os dois
     { id: "mendigo", r: "epica", get nome() {
       return st.amigo == "velho" ? "Velho da praça" : "Mendigo amigo";
-    }, txt: "Bate em quem chega no portão.", get ic() {
+    }, get txt() {
+      return st.amigo == "velho" ? "Joga dama no portão e desce a muleta em quem chega." : "Bate em quem chega no portão. Bêbado, bate mais.";
+    }, get ic() {
       return st.amigo == "velho" ? "velho" : "mendigo";
     }, se: () => !nv("turma") },
     { id: "carona", r: "epica", max: 2, nome: "Carona", get txt() {
-      return nv("carona") ? "Joga quase 2x mais rápido." : "O motorista joga latinha nos zumbis.";
+      return nv("carona") ? "Joga quase 2x mais rápido." : "O motorista joga latinha. Já ia beber mesmo.";
     }, ic: "carona", se: () => st.onda > Config.estrada.ondas[1] && Personagens.id != "moto" },
     { id: "cerca", r: "comum", max: 3, nome: "Gato na cerca", txt: "Dá choque em quem encosta no portão.", ic: "raio" },
     { id: "petisco", r: "comum", max: 2, nome: "Petisco", txt: "O cachorro vem mais e morde mais forte.", ic: "osso" },
-    { id: "dois", r: "epica", nome: "Matilha", txt: "O assovio chama dois cachorros.", ic: "matilha" },
-    { id: "portao", r: "comum", max: 4, nome: "Caco de vidro no portão", txt: "+70 de vida no portão.", ic: "vidro" },
+    { id: "dois", r: "epica", nome: "Matilha", txt: "O assovio chama dois. Cada um pode ser o errado.", ic: "matilha" },
+    { id: "portao", r: "comum", max: 4, nome: "Caco de vidro no portão", txt: "+70 de vida no portão. Eram os copos de requeijão.", ic: "vidro" },
     { id: "solda", r: "comum", max: 99, nome: "Solda do Tonhão", txt: "Conserta o portão inteiro.", ic: "macarico", se: () => Combate.P.hp < Combate.P.max * 0.65 },
     { id: "barricada", r: "rara", max: 2, nome: "Barricada", get txt() {
       return nv("barricada") ? "+60% de vida e espeta o dobro." : "Item fixo. Segura e espeta os zumbis.";
