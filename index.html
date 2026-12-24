@@ -104,8 +104,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   // azar: chance de vir o cachorro zumbi
   // lendária Pente sem fundo na pistola: não recarrega, mas esquenta. tiros seguidos até travar (+bala por Caixa de bala), trava em segundos; parou de atirar por 'folga', esfria um tiro a cada 'esfria'
   calor: { tiros: 20, bala: 2, trava: 2.2, folga: 0.5, esfria: 0.1 },
-  // cano cortado: pente = tiros antes de recarregar (+1 por Caixa de bala), recarga = entre um tiro e outro, troca = para recarregar, semFundo = entre tiros com a lendária Pente sem fundo (não recarrega, mas engatilha); mais dano e um leque que abre com a distância; longe demais perde força
-  cano: { pente: 3, recarga: 0.7, troca: 3.2, semFundo: 1, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
+  // cano cortado: pente = tiros antes de recarregar (+1 por Caixa de bala), recarga = entre um tiro e outro, troca = para recarregar, semFundo = tiros a mais com a lendária Pente sem fundo. A recarga é fixa: Pancar, Café no sangue e lendária não aceleram; mais dano e um leque que abre com a distância; longe demais perde força
+  cano: { pente: 3, recarga: 0.7, troca: 3.2, semFundo: 3, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
   falas: { intervalo: 6, chance: 0.4 },
   // segundos de silêncio entre falas de inimigos, e chance de falar depois disso
   // mendigo: sede = socos até beber; bebado = segundos batendo mais forte; silencio/feio = segundos mínimos entre falas
@@ -2266,7 +2266,7 @@ const Objetos = /* @__PURE__ */ (() => {
   }
   const cap = () => {
     const m = Progressao.nv("municao");
-    return Progressao.nv("cano") ? Config.cano.pente + m : quente2() ? Config.calor.tiros + m * Config.calor.bala : Config.objetos.revolver.pente + m * 3;
+    return Progressao.nv("cano") ? Config.cano.pente + m + (Progressao.nv("infinita") ? Config.cano.semFundo : 0) : quente2() ? Config.calor.tiros + m * Config.calor.bala : Config.objetos.revolver.pente + m * 3;
   };
   function passo(dt) {
     for (const s of slots) if (s.cd > 0) {
@@ -2305,10 +2305,10 @@ const Objetos = /* @__PURE__ */ (() => {
     const o = Config.objetos[s.k], k = s.k;
     if (k == "revolver") {
       if (trocando > 0) return null;
-      const pr = Progressao.pressa(), R = Progressao.nv("cano") ? Config.cano : o;
-      s.cd = s.max = (Progressao.nv("cano") && Progressao.nv("infinita") ? R.semFundo : R.recarga) * pr;
+      const pr = Progressao.nv("cano") ? 1 : Progressao.pressa(), R = Progressao.nv("cano") ? Config.cano : o;
+      s.cd = s.max = R.recarga * pr;
       parado = 0;
-      if (quente2() ? (pente -= 1) < 1 : !Progressao.nv("infinita") && --pente <= 0) {
+      if (quente2() ? (pente -= 1) < 1 : --pente <= 0) {
         trocando = (quente2() ? Config.calor.trava : R.troca) * pr;
         s.cd = s.max = trocando;
       }
@@ -4292,7 +4292,7 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "chuva", r: "lendaria", nome: "Chuva de chinelo", txt: "Cada arremesso leva mais quatro chinelos junto.", ic: "chuva" },
     { id: "revenda", r: "lendaria", nome: "Revenda de gás", txt: "Sempre tem um botijão na sua mão. Volta em 4 segundos.", ic: "revenda" },
     { id: "infinita", r: "lendaria", pre: "porte", nome: "Pente sem fundo", get txt() {
-      return nv("cano") ? "O cano cortado não recarrega mais, mas engatilha a cada tiro." : "A pistola não recarrega mais. Se atirar sem parar, ela esquenta e trava.";
+      return nv("cano") ? "O cano cortado ganha mais 3 tiros antes de recarregar." : "A pistola não recarrega mais. Se atirar sem parar, ela esquenta e trava.";
     }, ic: "infinita" },
     { id: "segunda", r: "lendaria", nome: "Segunda via do portão", txt: "Quando o portão cai, ele levanta de novo com 40%. Uma vez por onda.", ic: "segunda" },
     { id: "turma", r: "lendaria", nome: "Dupla da calçada", txt: "O mendigo e o velho da praça, os dois no seu portão.", ic: "turma" },
@@ -4442,7 +4442,7 @@ const Interface = (() => {
       }
       b.classList.toggle("novo", !!q.novo);
       if (q.k == "revolver") {
-        const t = Objetos.trocando > 0 ? Objetos.quente() ? "Travou" : "Recarga" : Objetos.quente() ? "Calor: " + Math.round((1 - Objetos.pente / Objetos.cap()) * 100) + "%" : (Progressao.nv("cano") ? "Tiros: " : "Balas: ") + (Progressao.nv("infinita") ? "sim" : Objetos.pente);
+        const t = Objetos.trocando > 0 ? Objetos.quente() ? "Travou" : "Recarga" : Objetos.quente() ? "Calor: " + Math.round((1 - Objetos.pente / Objetos.cap()) * 100) + "%" : (Progressao.nv("cano") ? "Tiros: " : "Balas: ") + Objetos.pente;
         if (b.children[2].textContent != t) b.children[2].textContent = t;
       }
     });
