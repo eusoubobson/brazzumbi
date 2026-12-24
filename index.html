@@ -88,7 +88,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     caixa: { nome: "Jota", dano: 30, vel: 200, recarga: 7, arco: 36, giro: 5, raio: 46, peso: 6, toca: 2.9, grave: 62, empurra: 30, sempre: 9 },
     // só na caçamba da picape (estrada:1); amb = sai na casa e na caçamba
     // carta Cola com mentos: botão próprio. empurra = pixels por segundo. sacode = segundos chacoalhando, jorra = segundos de jato, dano (quase nada) a cada 0,3 s, fim = abaixo dessa fração de vida o jato finaliza (em chefe não mata: o dano vai vezes 'chefe'), longe = alcance, sempre = recarga
-    cola: { nome: "Cola", dano: 12, fim: 0.3, chefe: 4, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 150, pesados: { pedreiro: 0.25, tio: 0.25, monte: 0.25, carrinho: 0.6, churras: 0, polit: 0 } },
+    cola: { nome: "Cola", dano: 12, fim: 0.3, chefe: 4, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 150, pesados: { junior: 0, pedreiro: 0.25, tio: 0.25, monte: 0.25, carrinho: 0.6, churras: 0, polit: 0 } },
     // barricada: botão da carta. Cai onde o jogador apontar; só uma por vez
     barricada: { nome: "Barricada", dano: 0, vel: 0, recarga: 20, sempre: 20, arco: 0, giro: 0, so: 1, raio: 38 },
     lata: { nome: "Latinha", dano: 24, vel: 330, recarga: 1, arco: 18, giro: 20, so: 1 },
@@ -163,6 +163,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     tio: { hp: 1550, vel: 15, corre: 46, dano: 14, facada: 9, pts: 1500, esc: 1.4, peso: 1, cansa: 5, descansa: 2.8, aberto: 1.6, golpes: [2, 5] },
     // churrasqueiro (subchefe, onda só dele): fica lá atrás. Assando leva só 'duro' do dano; jogando a carne leva 'mole'
     // assa e joga = segundos de cada; caes = quantos vêm por carne (+1 a cada 'mais' carnes, até 'limite' na rua). couro = vida dos cachorros dele. Carne no portão: chegam com fome (mais rápidos, mordida x raiva). Carne derrubada no ar: param para comer
+    // Júnior chegando depois da última onda: parece chefe, não perde vida e não ataca (veja visita, em inimigos)
+    junior: { hp: 1, vel: 58, dano: 0, pts: 0, esc: 1, peso: 1 },
     // o Tiozão da última onda: 'vida' vezes mais, traz 'carrinhos' cheios de zumbi comum ('cabe' em cada). Jogou, eles pulam fora um a um; quebrou o carrinho, sai todo mundo de uma vez
     // mole = vida dos que vêm no carrinho, carro = dano dele no portão. Ele busca outro carrinho lá atrás até acabar; depois vem na faca
     final: { vida: 1.35, carrinhos: 3, cabe: 8, mole: 0.35, carro: 16 },
@@ -1793,6 +1795,10 @@ const Inimigos = /* @__PURE__ */ (() => {
         z.x += d;
         z.rec -= d;
       }
+      if (z.t == "junior") {
+        visita(z, dt);
+        continue;
+      }
       if (z.t == "tio") {
         tio(z, dt, lim);
         continue;
@@ -2814,6 +2820,27 @@ const Inimigos = /* @__PURE__ */ (() => {
     if (z.modo == "bate") return z.at < 0.35 ? q("ataca", 0, 3) : z.arr > 0 ? q("ataca", 1, -4) : q("ataca", 0);
     q("andando", z.raiva ? 1 : Math.floor(z.fase * 0.22) % 2);
   }
+  const parada = (y) => Jogo.M.gx(y) + 30;
+  function visita(z, dt) {
+    z.st = z.danca = z.seg = z.rec = 0;
+    z.modo = "anda";
+    z.ai -= dt;
+    z.y = Jogo.M.Y1 - 14;
+    const g = parada(z.y);
+    z.vx = -z.c.vel * Jogo.M.ritmo ** 0.5;
+    z.fase += dt;
+    if (z.x > g) z.x = Math.max(g, z.x + z.vx * dt);
+    else z.chegou = 1;
+  }
+  const AI = ["ai.", "para.", "que isso."];
+  function apanha(z) {
+    Combate.texto(z.x + Math.random() * 10 - 5, z.y - 52, "0", "#a39292", 10);
+    Som.toca("tapa");
+    if (!(z.ai > 0)) {
+      z.ai = 1.7;
+      Combate.fala(z, AI[(z.nai = (z.nai ?? -1) + 1) % 3], 1.1, 1);
+    }
+  }
   const andou = (z) => {
     const M = Jogo.M;
     return (M.VW - z.x) / (M.VW - M.gx(z.y) - 20);
@@ -3031,6 +3058,13 @@ const Inimigos = /* @__PURE__ */ (() => {
     return q("corre", Math.floor(z.fase) % 6);
   }
   function desenhar(X, z) {
+    if (z.t == "junior") {
+      X.fillStyle = "#0d0a1288";
+      X.beginPath();
+      X.ellipse(z.x, z.y, 13, 3.5, 0, 0, 7);
+      X.fill();
+      return Arte.por(X, Arte.quadro("junior", "anda", (z.fase * 7 | 0) % 4), Math.round(z.x), Math.round(z.y), 0, 0, -1);
+    }
     const A = Arte, b = z.fl > 0, e = z.esc * Jogo.M.prof(z.y);
     X.fillStyle = "#0d0a1288";
     X.beginPath();
@@ -3190,7 +3224,7 @@ const Inimigos = /* @__PURE__ */ (() => {
     }
     olhos.length = barras.length = 0;
   }
-  return { derrama, fugir, desenhaMeg, get meg() {
+  return { apanha, derrama, fugir, desenhaMeg, get meg() {
     return meg;
   }, desenhaCarne, get carnes() {
     return carnes;
@@ -4034,12 +4068,12 @@ const Cena = /* @__PURE__ */ (() => {
     depois = f;
     entra = 0;
     jt = 0;
-    jx = Jogo.M.VW + 26;
     jy = Jogo.M.Y1 - 14;
+    jx = Jogo.M.gx(jy) + 30;
     sai[0] = sai[1] = 0;
     x = Jogo.M.VW + 150;
   }
-  const comeca = () => qual == "dono" ? 4.2 : qual == "batida" ? 3.1 : 1.9;
+  const comeca = () => qual == "dono" ? 0.7 : qual == "batida" ? 3.1 : 1.9;
   function diz() {
     const [q, s] = falas()[fala], M = Jogo.M;
     if (q == "vai") {
@@ -4056,14 +4090,9 @@ const Cena = /* @__PURE__ */ (() => {
     else Combate.fala(qual == "batida" ? { t: "x", vis: "x", esc: 1, x: mx, y: chao() + 13, c: {} } : { t: "x", vis: "x", esc: 1, x: M.gx(M.Y1) - 66, y: Estrada.chao() - 20, c: {} }, s, ft, 1);
   }
   function adianta() {
-    if (!qual || fim) return;
+    if (!qual || fim || qual == "dono") return;
     if (t < comeca()) {
-      if (qual == "pane" || qual == "dono" || bateu) t = Math.max(t, comeca() - 0.05);
-      return;
-    }
-    if (entra && entra < 2.8) {
-      entra = 2.85;
-      ft = 0;
+      if (qual == "pane" || bateu) t = Math.max(t, comeca() - 0.05);
       return;
     }
     ft = 0;
@@ -4147,12 +4176,8 @@ const Cena = /* @__PURE__ */ (() => {
     }
   }
   function junior(dt) {
-    const M = Jogo.M, g = M.gx(jy) + 30, ini = M.VW + 26, anda = (a, b, u2) => a + (b - a) * Math.max(0, Math.min(1, u2)), P = Combate.P;
-    if (!entra) {
-      jx = anda(ini, g, t / 4);
-      if (t < 4) jt += dt;
-      return;
-    }
+    const M = Jogo.M, g = M.gx(M.Y1 - 14) + 30, anda = (a, b, u2) => a + (b - a) * Math.max(0, Math.min(1, u2)), P = Combate.P;
+    if (!entra) return;
     const e = entra;
     entra += dt;
     P.abre = anda(0, 1, e / 0.6) * (1 - Math.max(0, Math.min(1, (entra - 2.3) / 0.5)));
@@ -4174,7 +4199,7 @@ const Cena = /* @__PURE__ */ (() => {
     X.beginPath();
     X.ellipse(jx, jy, 13, 3.5, 0, 0, 7);
     X.fill();
-    const anda = !entra && t < 4 || entra > 0.6;
+    const anda = entra > 0.6;
     A.por(X, anda ? A.quadro("junior", "anda", (jt * 7 | 0) % 4) : A.quadro("junior", "dedo", fala % 2 ? 0 : 3), Math.round(jx), Math.round(jy), 0, 0, -1);
   }
   function desenhar(X) {
@@ -4908,6 +4933,7 @@ const Combate = /* @__PURE__ */ (() => {
   let bichoT = 0;
   function ferir(z, d, o = {}) {
     if (z.morto) return;
+    if (z.t == "junior") return Inimigos.apanha(z);
     d *= Progressao.forca();
     const deu = Math.random() < 0.1 * Progressao.nv("bicho");
     if (deu) {
@@ -6070,9 +6096,9 @@ const Interface = (() => {
     });
     const am = Inimigos.lista.filter((z) => z.t == "monte" || z.irmao !== void 0), um = am[0] && am[0].t == "monte", kb = Inimigos.lista.find((z) => z.t == "tio");
     const dois = Progressao.chefes(Progressao.st.onda).length > 1;
-    const ch = Inimigos.lista.find((z) => z.t == "churras" || z.t == "polit");
+    const ch = Inimigos.lista.find((z) => z.t == "churras" || z.t == "polit" || z.t == "junior");
     $("chefe").hidden = !kb && !am.length && !ch;
-    por("chefen", ch ? ch.t == "polit" ? "Líder do Povo" : "Churrasqueiro" : dois ? "Reunião de família" : um ? "Amontoado de Idiotas" : am.length ? "Metade e metade" : "Zumbi Tiozão");
+    por("chefen", ch ? ch.t == "junior" ? "???" : ch.t == "polit" ? "Líder do Povo" : "Churrasqueiro" : dois ? "Reunião de família" : um ? "Amontoado de Idiotas" : am.length ? "Metade e metade" : "Zumbi Tiozão");
     const larg = (a, b) => {
       $("chefec").style.transform = "scaleX(" + Math.max(0, Math.min(1, a)) + ")";
       $("chefeb").style.transform = "scaleX(" + Math.max(0, Math.min(1, b)) + ")";
@@ -6495,6 +6521,7 @@ const Jogo = (() => {
     comecarOnda();
   }
   function comecarOnda() {
+    veio = 0;
     salvo = Progressao.foto();
     Progressao.gravar({ jogo: salvo });
     const n = Progressao.st.onda;
@@ -6545,6 +6572,15 @@ const Jogo = (() => {
     Som.toca("perde");
     Interface.soltar();
   }
+  let veio = 0;
+  function susto() {
+    Inimigos.criar("junior", M.VW + 26, M.Y1 - 14);
+    Som.toca("rosna");
+    Som.toca("bum");
+    Combate.tremer(12);
+    Vibra.golpe(20);
+    Interface.aviso("Falta 1", "esse não tava na lista");
+  }
   let visto = 0;
   function vitoria(novo2) {
     const s = Progressao.st;
@@ -6571,13 +6607,8 @@ const Jogo = (() => {
         Interface.soltar();
         Interface.mostrar("cena");
         Inimigos.lista = [];
-        $("dica").textContent = "Toque na tela para adiantar.";
-        $("dica").hidden = false;
-        setTimeout(() => $("dica").hidden = true, 3e3);
-        return Cena.tocar("dono", () => {
-          $("dica").hidden = true;
-          vitoria(1);
-        });
+        $("dica").hidden = true;
+        return Cena.tocar("dono", () => vitoria(1));
       }
       return vitoria();
     }
@@ -6654,7 +6685,11 @@ const Jogo = (() => {
         Mendigo.passo(d);
       }
       if (estado == "jogo") Inimigos.passo(d);
-      else for (const z of Inimigos.lista) {
+      if (estado == "jogo" && Inimigos.lista.some((z) => z.chegou)) {
+        Inimigos.lista = [];
+        return fimOnda();
+      }
+      if (estado != "jogo") for (const z of Inimigos.lista) {
         z.x = Math.max(M.gx(z.y) - 30, z.x - 40 * dt);
         z.fase += dt * 12;
         z.modo = "anda";
@@ -6665,8 +6700,16 @@ const Jogo = (() => {
         Interface.fim("Entraram!", resumo() + "\n\n" + Inimigos.pick(["Comeram seu cérebro e o resto do pudim.", "Limparam a geladeira. Deixaram o jiló.", "Pelo menos alguém veio te visitar."]), [["Repetir a onda " + n, repetir], ["Jogar do início", escolher]]);
       } else if (estado == "jogo" && !Inimigos.fila.length && !Inimigos.lista.length) {
         if ((fimT += dt) > 1.3) {
-          fimT = 0;
-          fimOnda();
+          if (Progressao.st.onda == Config.ondasVitoria && !infinito && !veio && Personagens.id != "junior") {
+            if (fimT > 2.6) {
+              fimT = 0;
+              veio = 1;
+              susto();
+            }
+          } else {
+            fimT = 0;
+            fimOnda();
+          }
         }
       } else if (estado == "jogo") fimT = 0;
     }
@@ -6739,7 +6782,7 @@ const Jogo = (() => {
     desenhar();
     Interface.previas(n);
     if (estado != "inicio" && estado != "loja") Interface.placar();
-    Som.batida(estado == "jogo", Inimigos.lista.some((z) => z.t == "tio" || z.t == "monte" || z.t == "churras" || z.t == "polit" || z.irmao !== void 0));
+    Som.batida(estado == "jogo", Inimigos.lista.some((z) => z.t == "tio" || z.t == "monte" || z.t == "churras" || z.t == "polit" || z.t == "junior" || z.irmao !== void 0));
     requestAnimationFrame(laco);
   }
   function inicio() {
