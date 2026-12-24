@@ -141,7 +141,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     pedreiro: { hp: 600, vel: 4.5, dano: 5, pts: 150, esc: 1, fixo: 1, firme: 1, ini: 1, dobra: 6, max: 12 },
     coach: { hp: 55, vel: 14, dano: 5, pts: 40, esc: 1, motiva: 1.65, folego: 5.5 },
     // chefão: hp dividido em duas barras; na primeira empurra o carrinho, na segunda corre com a faca
-    tio: { hp: 1550, vel: 15, corre: 46, dano: 14, facada: 9, pts: 1500, esc: 1.4, peso: 1 },
+    // cansa: segundos andando até parar para respirar; descansa = quanto dura; aberto = dano que leva a mais nessa hora. No portão ele cansa depois de 'golpes' pancadas
+    tio: { hp: 1550, vel: 15, corre: 46, dano: 14, facada: 9, pts: 1500, esc: 1.4, peso: 1, cansa: 5, descansa: 2.8, aberto: 1.6, golpes: [2, 5] },
     // amontoado de idiotas: se arrasta e cospe gosma lenta, que estoura se levar pancada no ar. Pancada na testa com a boca aberta faz ele engolir (engole = dano extra)
     // depois de engolir, a próxima sai bem mais rápido
     // acertou o portão: 'acido' na hora e 'corroi' por segundo durante 'dura'. Na metade da vida racha em dois, cada um com 'parte' da vida total
@@ -153,7 +154,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   // mano, geek, coach, intervalo entre zumbis (s), gari, entregador, dupla, traficante, pedreiro
   // vida dos zumbis: +cresce por onda até o primeiro chefe; daí em diante multiplica por 'aperta' a cada onda, para acompanhar as cartas
   cresce: 0.1,
-  aperta: 1.165,
+  aperta: 1.145,
   estreia: 0.75,
   // estreia: vida do chefe da onda 5
   ondas: [
@@ -1273,7 +1274,8 @@ const Inimigos = /* @__PURE__ */ (() => {
     return z;
   }
   const FIG = { pedreiro: 1, traficante: 1, testemunha: 1, novato: 1, mano: 1, coach: 1, geek: 1, gari: 1, entrega: 1 };
-  const raio = (z) => z.t == "tio" ? 17 : z.t == "monte" ? 22 : z.irmao !== void 0 ? 13 : z.t == "carrinho" ? 26 : z.t == "cao" ? 14 : z.t == "pedreiro" ? 13 : 9 * z.esc, alt = (z) => z.t == "monte" ? 80 : z.irmao !== void 0 ? 50 : z.t == "tio" ? z.m == "abaixa" ? 58 : 84 : z.t == "carrinho" ? 44 : z.t == "cao" ? 30 : z.t == "novato" ? 48 : z.t == "pedreiro" ? 64 : FIG[z.vis] ? 58 : 48 * z.esc;
+  const cabeca = (z) => z.t != "tio" ? null : z.m == "abaixa" ? [-28, -2, 32, 56] : z.m == "cansa" ? [-27, 1, 42, 73] : [-28, 2, 51, 80], eixo = (z) => z.t == "tio" ? -5 : 0;
+  const raio = (z) => z.t == "tio" ? 22 : z.t == "monte" ? 22 : z.irmao !== void 0 ? 13 : z.t == "carrinho" ? 26 : z.t == "cao" ? 14 : z.t == "pedreiro" ? 13 : 9 * z.esc, alt = (z) => z.t == "monte" ? 80 : z.irmao !== void 0 ? 50 : z.t == "tio" ? z.m == "abaixa" ? 58 : 84 : z.t == "carrinho" ? 44 : z.t == "cao" ? 30 : z.t == "novato" ? 48 : z.t == "pedreiro" ? 64 : FIG[z.vis] ? 58 : 48 * z.esc;
   function passo(dt) {
     const M = Jogo.M;
     if (fila.length) {
@@ -2001,7 +2003,7 @@ const Inimigos = /* @__PURE__ */ (() => {
     const M = Jogo.M;
     return (M.VW - z.x) / (M.VW - M.gx(z.y) - 20);
   };
-  const defesa = (z) => z.t == "entrega" ? andou(z) < z.c.ate ? z.c.mochila : 1 : z.m == "quebra" || z.m == "vaza" ? 0 : z.m == "racha" || z.m == "divide" || z.nasce > 0 ? 0 : z.m == "abaixa" ? 0.3 : 1;
+  const defesa = (z) => z.t == "entrega" ? andou(z) < z.c.ate ? z.c.mochila : 1 : z.m == "quebra" || z.m == "vaza" ? 0 : z.m == "cansa" ? z.c.aberto : z.m == "racha" || z.m == "divide" || z.nasce > 0 ? 0 : z.m == "abaixa" ? 0.3 : 1;
   function barra(z) {
     if (z.visita) {
       if (z.hp <= 0 && z.m != "vaza") {
@@ -2034,6 +2036,26 @@ const Inimigos = /* @__PURE__ */ (() => {
     };
     z.st = z.danca = z.seg = 0;
     z.rec = 0;
+    const cansa = () => {
+      z.volta = z.m;
+      z.golpes = 0;
+      z.arr = 0;
+      muda("cansa", z.c.descansa);
+      Combate.fala(z, pick(["peraí, minha coluna.", "o joelho travou.", "deixa eu respirar."]), 1.8, 1);
+      Combate.texto(z.x + 34, z.y - 44, "CANSOU!", "#ffd24a", 15);
+    };
+    if (z.m == "cansa") {
+      z.empurra = Math.min(20, (z.empurra || 0) + dt * 70);
+      if (Math.random() < dt * 9) Combate.lascas(z.x - 16, z.y, 72, "#6cc0d8", 1, 34);
+      if (z.mt - dt <= 0) {
+        z.empurra = 0;
+        z.at = 1;
+        z.fol = z.c.cansa + Math.random() * 1.5;
+        muda(z.volta, 0);
+      }
+      z.mt -= dt;
+      return;
+    }
     z.mt -= dt;
     z.fol -= dt;
     z.vx = 0;
@@ -2056,14 +2078,10 @@ const Inimigos = /* @__PURE__ */ (() => {
         z.vx = -v;
         z.x = Math.max(lim, z.x - v * dt);
         z.fase += dt * v * 0.3;
-        if (z.fol <= 0 && z.x < M.VW - 20) {
-          z.fol = 6.5;
-          z.qf = Math.random() * 2 | 0;
-          Combate.fala(z, z.qf ? "Vai trabalhar!" : pick(FALA.tio), 1.7);
-          muda("fala", 1.1);
-        }
+        if (z.fol <= 0 && z.x < M.VW - 34) cansa();
       } else {
         z.modo = "bate";
+        if (z.golpes >= z.c.golpes[0] && z.arr <= 0) return cansa();
         if (z.at <= 0) {
           z.at = 2;
           z.arr = 0.5;
@@ -2071,6 +2089,7 @@ const Inimigos = /* @__PURE__ */ (() => {
         if (z.arr > 0.2 && z.arr - dt <= 0.2) {
           Combate.danoPortao(z.c.dano, z);
           Combate.tremer(6);
+          z.golpes = (z.golpes || 0) + 1;
           if (Math.random() < 0.4) Combate.fala(z, pick(FALA.tio), 1.6);
         }
       }
@@ -2111,9 +2130,11 @@ const Inimigos = /* @__PURE__ */ (() => {
         if (Math.random() < 0.3) Combate.lascas(z.x + 18, z.y, 2, "#a39292", 1, 40);
       } else {
         z.modo = "bate";
+        if (z.golpes >= z.c.golpes[1] && z.arr <= 0) return cansa();
         if (z.at <= 0) {
           z.at = 0.8;
           z.arr = 0.3;
+          z.golpes = (z.golpes || 0) + 1;
           Combate.danoPortao(z.c.facada, z);
           if (Math.random() < 0.2) Combate.fala(z, pick(FALA.tio), 1.4);
         }
@@ -2135,6 +2156,7 @@ const Inimigos = /* @__PURE__ */ (() => {
       const k = z.arr > 0.2 ? -10 * (z.arr - 0.2) / 0.3 : 0;
       return q("joga", z.arr > 0 && z.arr < 0.25 ? 1 : 0, z.arr > 0 ? z.arr > 0.2 ? 8 : -5 : 0);
     }
+    if (m == "cansa") return q("parado", 0, 0, Math.sin(z.mt * 7) > 0 ? 1 : 0);
     if (m == "anda") return q("andando", Math.floor(z.fase) % 6);
     if (m == "fala") return q("fala", z.qf ? 1 : 0);
     if (m == "quebra") return q("quebra", 0, b ? 1 : 0);
@@ -2292,7 +2314,7 @@ const Inimigos = /* @__PURE__ */ (() => {
     }
     olhos.length = barras.length = 0;
   }
-  return { engasga, rachar, viuva, get corroendo() {
+  return { cabeca, eixo, engasga, rachar, viuva, get corroendo() {
     return corr;
   }, calor, desarma, irrita, larga, detona, desenhaSaida, desenhaBomba, get saindo() {
     return saindo;
@@ -3292,18 +3314,25 @@ const Combate = /* @__PURE__ */ (() => {
     for (const b of Inimigos.bombas) if (Math.abs(x - b.x) < 17 && y < b.y + 6 && y > b.y - 28) return { x: b.x, y: b.y, z: 9 };
     for (const z of Inimigos.lista) {
       const r = Inimigos.raio(z) + 5, h = Inimigos.alt(z) * M.prof(z.y);
-      if (Math.abs(x - z.x) < r && y < z.y + 5 && y > z.y - h - 6 && (!m || z.y > m.y)) m = z;
+      if (Math.abs(x - z.x - Inimigos.eixo(z)) < r && y < z.y + 5 && y > z.y - h - 6 && (!m || z.y > m.y)) m = z;
     }
     if (m) {
       const h = Inimigos.alt(m) * M.prof(m.y);
       const al = Math.max(6, Math.min(h - 3, m.y - y));
-      return { x: m.x, y: m.y, z: al, alvo: m, testa: m.t != "carrinho" && al > h * 0.7 };
+      const c = Inimigos.cabeca(m), k = M.prof(m.y);
+      return { x: m.x + Inimigos.eixo(m), y: m.y, z: al, alvo: m, testa: c ? x - m.x > c[0] * k - 4 && x - m.x < c[1] * k + 4 && al > c[2] * k - 3 : m.t != "carrinho" && al > h * 0.7 };
     }
-    const tc = Inimigos.lista.find((z) => z.cart && Math.abs(x - z.x + 50) < 30 && y < z.y && y > z.y - 42);
+    const tc = Inimigos.lista.find((z) => z.cart && z.m != "cansa" && Math.abs(x - z.x + 50) < 30 && y < z.y && y > z.y - 42);
     if (tc) return { x: tc.x - 50, y: tc.y, z: Math.max(6, tc.y - y) };
     const gy = Math.max(M.Y0 + 8, Math.min(M.Y1, y));
     return { x: Math.max(M.gx(gy) + 8, x), y: gy, z: 0 };
   }
+  const naCabeca = (z, ax, ay, ux, uy) => {
+    const c = Inimigos.cabeca(z);
+    if (!c) return 0;
+    const dx = z.x + (c[0] + c[1]) / 2 - ax, dy = z.y - (c[2] + c[3]) / 2 - ay;
+    return Math.abs(dx * uy - dy * ux) < 15;
+  };
   function primeiro(sx, sy) {
     const M = Jogo.M, ax = M.PX + 36, ay = M.PY - 56, L = Math.hypot(sx - ax, sy - ay) || 1, ux = (sx - ax) / L, uy = (sy - ay) / L;
     let m = null, ms = 1e9;
@@ -3312,7 +3341,7 @@ const Combate = /* @__PURE__ */ (() => {
       const h = Inimigos.alt(z), s = (z.x - ax) * ux + (z.y - h * 0.5 - ay) * uy, px = ax + ux * s, py = ay + uy * s;
       if (s > 0 && s < ms && Math.abs(px - z.x) < Inimigos.raio(z) + 2 && py < z.y + 3 && py > z.y - h - 3) {
         ms = s;
-        m = { x: z.x, y: z.y, alvo: z, testa: py < z.y - h * 0.7 };
+        m = { x: z.x, y: z.y, alvo: z, testa: z.t == "tio" ? !!naCabeca(z, ax, ay, ux, uy) : py < z.y - h * 0.7 };
       }
     }
     return m;
@@ -3414,7 +3443,7 @@ const Combate = /* @__PURE__ */ (() => {
       if (x > M.gx(y)) for (const q of Inimigos.lista) {
         if (q.morto || q.dash > 0) continue;
         const qx = q.x + (q.st > 0 || q.danca > 0 ? 0 : (q.vx || 0) * t);
-        if (Math.abs(x - qx) < Inimigos.raio(q) + 3 && Math.abs(y - q.y) < (q.c.peso ? 16 : 10) && z < Inimigos.alt(q) * M.prof(q.y)) return { x, y, alvo: q, testa: m.testa && q == m.alvo };
+        if (Math.abs(x - qx - Inimigos.eixo(q)) < Inimigos.raio(q) + 3 && Math.abs(y - q.y) < (q.c.peso ? 16 : 10) && z < Inimigos.alt(q) * M.prof(q.y)) return { x, y, alvo: q, testa: m.testa && q == m.alvo };
       }
     }
     return { ...m, x: p.x1, y: p.y1 };
@@ -3452,7 +3481,7 @@ const Combate = /* @__PURE__ */ (() => {
       const h = Inimigos.alt(z), s = (z.x - ax) * ux + (z.y - h * 0.5 - ay) * uy;
       if (s < 0) continue;
       const px = ax + ux * s, py = ay + uy * s, f = folga(s);
-      if (z.cart) {
+      if (z.cart && z.m != "cansa") {
         const q = (z.x - 50 - ax) * ux + (z.y - 20 - ay) * uy, cy = ay + uy * q;
         if (q > 0 && cy > z.y - 40 && cy < z.y) {
           A.push({ z, s: q, cart: 1 });
@@ -3461,7 +3490,7 @@ const Combate = /* @__PURE__ */ (() => {
       }
       if (Math.abs(px - z.x) < Inimigos.raio(z) + 2 + f && py < z.y + 3 + f && py > z.y - h - 3 - f) {
         const fora = Math.abs(py - Math.max(z.y - h, Math.min(z.y, py))) + Math.max(0, Math.abs(px - z.x) - Inimigos.raio(z));
-        A.push({ z, s, fora: f ? Math.min(1, fora / f) : 0, testa: z.t != "carrinho" && py < z.y - h * 0.7 && py > z.y - h - 3 });
+        A.push({ z, s, fora: f ? Math.min(1, fora / f) : 0, testa: z.t == "tio" ? !!naCabeca(z, ax, ay, ux, uy) : z.t != "carrinho" && py < z.y - h * 0.7 && py > z.y - h - 3 });
       }
     }
     for (const s of Inimigos.sacos) {
@@ -3762,7 +3791,7 @@ const Combate = /* @__PURE__ */ (() => {
         continue;
       }
       let z = null;
-      const tc = Inimigos.lista.find((q) => q.cart && !q.morto && !p.ja.includes(q) && p.x > q.x - 80 && p.x < q.x - 22 && p.z < 40 && Math.abs(p.y - q.y) < 14);
+      const tc = Inimigos.lista.find((q) => q.cart && q.m != "cansa" && !q.morto && !p.ja.includes(q) && p.x > q.x - 80 && p.x < q.x - 22 && p.z < 40 && Math.abs(p.y - q.y) < 14);
       if (tc) {
         p.ja.push(tc);
         p.fim = 1;
@@ -3773,7 +3802,7 @@ const Combate = /* @__PURE__ */ (() => {
       if (p.x > M.gx(p.y)) for (const q of Inimigos.lista) {
         if (q.morto || p.ja.includes(q) || q.dash > 0) continue;
         const h = Inimigos.alt(q) * M.prof(q.y);
-        if (Math.abs(p.x - q.x) < Inimigos.raio(q) + 3 && Math.abs(p.y - q.y) < (q.c.peso ? 16 : 10) && p.z < h) {
+        if (Math.abs(p.x - q.x - Inimigos.eixo(q)) < Inimigos.raio(q) + 3 && Math.abs(p.y - q.y) < (q.c.peso ? 16 : 10) && p.z < h) {
           z = q;
           break;
         }
