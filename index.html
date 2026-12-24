@@ -102,8 +102,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   estrada: { ondas: [11, 12], depois: 10, vel: 120, buraco: 7, tranco: 34, corre: 1.3, fila: { 11: { comum: 16, geek: 14, cao: 8, entrega: 6, testemunha: 3 }, 12: { comum: 18, geek: 16, cao: 12, entrega: 8, testemunha: 4 } } },
   assovio: { recarga: 16, fica: 8, morde: 12, azar: [0.3, 0.18, 0.08] },
   // azar: chance de vir o cachorro zumbi
-  // cano cortado: metade do pente, mais dano e um leque que abre com a distância; longe demais perde força
-  cano: { pente: 0.5, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
+  // cano cortado: pente = tiros antes de recarregar (+1 por Caixa de bala), recarga = entre um tiro e outro, troca = para recarregar; mais dano e um leque que abre com a distância; longe demais perde força
+  cano: { pente: 3, recarga: 0.7, troca: 3.2, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
   falas: { intervalo: 6, chance: 0.4 },
   // segundos de silêncio entre falas de inimigos, e chance de falar depois disso
   // mendigo: sede = socos até beber; bebado = segundos batendo mais forte; silencio/feio = segundos mínimos entre falas
@@ -2262,8 +2262,8 @@ const Objetos = /* @__PURE__ */ (() => {
     trocando = 0;
   }
   const cap = () => {
-    const n = Config.objetos.revolver.pente + Progressao.nv("municao") * 3;
-    return Progressao.nv("cano") ? Math.max(2, Math.ceil(n * Config.cano.pente)) : n;
+    const m = Progressao.nv("municao");
+    return Progressao.nv("cano") ? Config.cano.pente + m : Config.objetos.revolver.pente + m * 3;
   };
   function passo(dt) {
     for (const s of slots) if (s.cd > 0) {
@@ -2300,11 +2300,11 @@ const Objetos = /* @__PURE__ */ (() => {
     const o = Config.objetos[s.k], k = s.k;
     if (k == "revolver") {
       if (trocando > 0) return null;
-      const pr = Progressao.pressa();
-      s.cd = s.max = o.recarga * pr;
+      const pr = Progressao.pressa(), R = Progressao.nv("cano") ? Config.cano : o;
+      s.cd = s.max = R.recarga * pr;
       if (!Progressao.nv("infinita") && --pente <= 0) {
-        trocando = o.troca * pr;
-        s.cd = s.max = o.troca * pr;
+        trocando = R.troca * pr;
+        s.cd = s.max = R.troca * pr;
       }
       return k;
     }
@@ -4233,8 +4233,10 @@ const Progressao = /* @__PURE__ */ (() => {
   const st = { onda: 1, pts: 0, mortos: 0, nv: {}, ofertas: null, assoviou: 0 };
   const CARTAS = [
     { id: "porte", r: "rara", nome: "Porte de arma", txt: "Libera a pistola. O cartório já era zumbi.", ic: "revolver" },
-    { id: "municao", r: "rara", max: 3, pre: "porte", nome: "Caixa de bala", txt: "+3 tiros por pente e +40% de dano na arma.", ic: "balas" },
-    { id: "cano", r: "epica", pre: "porte", nome: "Cano cortado", txt: "Metade das balas. +80% de dano e acerta todo mundo na frente.", ic: "cano" },
+    { id: "municao", r: "rara", max: 3, pre: "porte", nome: "Caixa de bala", get txt() {
+      return nv("cano") ? "+1 tiro e +40% de dano no cano cortado." : "+3 tiros por pente e +40% de dano na arma.";
+    }, ic: "balas" },
+    { id: "cano", r: "epica", pre: "porte", nome: "Cano cortado", txt: "Só 3 tiros e recarga lenta. +80% de dano e acerta todo mundo na frente.", ic: "cano" },
     { id: "chinelo", r: "comum", max: 3, nome: "Chinelo da vó", txt: "+60% de dano no chinelo.", ic: "chinelao" },
     { id: "braco", r: "comum", max: 3, nome: "Braço de feirante", txt: "Chinelo sai 25% mais rápido.", ic: "forte" },
     { id: "par", r: "epica", nome: "O par completo", txt: "Cada arremesso joga dois chinelos, um em cada zumbi.", ic: "par" },
