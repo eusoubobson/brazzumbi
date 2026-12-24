@@ -136,7 +136,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   // casal da janela: a cada 8 s, 1,5% de chance; depois some por no mínimo 100 s
   // carta Carona: o Motorista joga latinha (dano em objetos.lata) a cada 'ritmo' segundos; segunda carta, a cada 'rapido'
   carona: { ritmo: 1.5, rapido: 0.85 },
-  // carta Havaiana de pau: sai uma a cada 'cada' arremessos (na segunda carta, a cada 'cada2'), com 'dano' vezes a força e 'st' segundos de tontura
+  // carta Chinelo de pau: sai um a cada 'cada' arremessos (na segunda carta, a cada 'cada2'), com 'dano' vezes a força e 'st' segundos de tontura
   pau: { cada: 5, cada2: 3, dano: 4, st: 1.2, empurra: 12 },
   // carta Barricada: hp e espeta crescem por onda (cresce); faixa = quanto da rua ela cobre para cima e para baixo; prego = vida a mais na segunda carta
   // na estrada ela cai da picape e corre para trás: dá 'tromba' de dano e quebra depois de 'aguenta' zumbis
@@ -6494,8 +6494,8 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "chinelo", r: "comum", max: 3, nome: "Chinelo da vó", txt: "+60% de dano no chinelo.", ic: "chinelao" },
     { id: "braco", r: "comum", max: 3, nome: "Braço de feirante", txt: "Chinelo 25% mais rápido.", ic: "forte" },
     { id: "par", r: "epica", nome: "O par completo", txt: "Joga dois chinelos por vez.", ic: "par" },
-    { id: "pau", r: "epica", max: 2, nome: "Havaiana de pau", get txt() {
-      return nv("pau") ? "Agora sai uma a cada 3 arremessos." : "A cada 5 arremessos, sai uma de pau. Dói 4x mais e atordoa.";
+    { id: "pau", r: "epica", max: 2, nome: "Chinelo de pau", get txt() {
+      return nv("pau") ? "Agora sai um a cada 3 arremessos." : "A cada 5 arremessos, sai um de pau. Dói 4x mais e atordoa.";
     }, ic: "pau" },
     { id: "quica", r: "epica", nome: "Sola de borracha", txt: "O chinelo quica em até 4 zumbis.", ic: "quica" },
     { id: "testa", r: "rara", nome: "Mira na testa", txt: "Dano triplo na cabeça.", ic: "alvo" },
