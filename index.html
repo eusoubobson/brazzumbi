@@ -86,8 +86,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     // jotabelesque: toca = segundos de pagode (raio = quem dança), depois o grave: dano e empurrão até 'grave' de distância. Fixa na mão com a carta: volta em 'sempre'
     caixa: { nome: "Jota", dano: 30, vel: 200, recarga: 7, arco: 36, giro: 5, raio: 46, peso: 6, toca: 2.9, grave: 62, empurra: 30, sempre: 9 },
     // só na caçamba da picape (estrada:1); amb = sai na casa e na caçamba
-    // carta Cola com mentos: botão próprio. empurra = pixels por segundo. sacode = segundos chacoalhando, jorra = segundos de jato, dano a cada décimo, longe = alcance, sempre = recarga
-    cola: { nome: "Cola", dano: 17, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 150, pesados: { pedreiro: 0.25, tio: 0.25, monte: 0.25, carrinho: 0.6, churras: 0, polit: 0 } },
+    // carta Cola com mentos: botão próprio. empurra = pixels por segundo. sacode = segundos chacoalhando, jorra = segundos de jato, dano (quase nada) a cada 0,3 s, longe = alcance, sempre = recarga
+    cola: { nome: "Cola", dano: 12, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 150, pesados: { pedreiro: 0.25, tio: 0.25, monte: 0.25, carrinho: 0.6, churras: 0, polit: 0 } },
     // barricada: botão da carta. Cai onde o jogador apontar; só uma por vez
     barricada: { nome: "Barricada", dano: 0, vel: 0, recarga: 20, sempre: 20, arco: 0, giro: 0, so: 1, raio: 38 },
     lata: { nome: "Latinha", dano: 24, vel: 330, recarga: 1, arco: 18, giro: 20, so: 1 },
@@ -3739,13 +3739,12 @@ const Jato = /* @__PURE__ */ (() => {
       }
       if (tic <= 0) {
         tic = 0.1;
-        tic2++;
         Som.toca("jato");
-        for (const z of [...Inimigos.lista]) {
-          if (pega(z)) {
+        if (++tic2 % 3 == 0) {
+          for (const z of [...Inimigos.lista]) if (pega(z)) {
             const f0 = z.fl;
-            Combate.ferir(z, o.dano * Progressao.objMult(), { area: 1, mudo: Math.random() < 0.8 });
-            if (tic2 % 3) z.fl = f0;
+            Combate.ferir(z, o.dano * Progressao.objMult(), { area: 1 });
+            z.fl = f0;
           }
         }
         for (const s of Inimigos.sacos) if (!s.fim && dentro(s.x, s.y - s.z, 8)) Inimigos.estoura(s);
@@ -5288,7 +5287,7 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "casa", r: "comum", max: 3, nome: "Casa de acumulador", txt: "Objetos novos aparecem 30% antes.", ic: "entulho" },
     { id: "peso", r: "comum", max: 3, nome: "Móvel de herança", txt: "+60% de dano nos objetos da casa.", ic: "bau" },
     { id: "mao", r: "rara", nome: "Mais uma mão", txt: "Você segura um objeto a mais.", ic: "sacola" },
-    { id: "cola", r: "epica", nome: "Cola com mentos", txt: "Fica na sua mão. Sacode e solta um jato que empurra a rua inteira. Dá para girar.", ic: "cola" },
+    { id: "cola", r: "epica", nome: "Cola com mentos", txt: "Fica na sua mão. Sacode e solta um jato que joga todo mundo para trás. Dói pouco.", ic: "cola" },
     { id: "estouro", r: "epica", nome: "Tudo com pólvora", txt: "Qualquer objeto da casa explode ao cair.", ic: "pavio" },
     { id: "gas", r: "rara", max: 2, nome: "Vazamento de gás", txt: "Explosões 35% maiores e mais fortes. Vale para a bomba do entregador.", ic: "fogo" },
     { id: "vo", r: "epica", max: 2, nome: "Vó na janela", txt: "Chinelos saem da janela sozinhos. Ninguém nunca viu a vó.", ic: "janela" },
