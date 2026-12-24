@@ -90,6 +90,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     cola: { nome: "Cola", dano: 17, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 150, pesados: { pedreiro: 0.25, tio: 0.25, monte: 0.25, carrinho: 0.6, churras: 0, polit: 0 } },
     // barricada: botão da carta. Cai onde o jogador apontar; só uma por vez
     barricada: { nome: "Barricada", dano: 0, vel: 0, recarga: 20, sempre: 20, arco: 0, giro: 0, so: 1, raio: 38 },
+    lata: { nome: "Latinha", dano: 24, vel: 330, recarga: 1, arco: 18, giro: 20, so: 1 },
     engradado: { nome: "Engradado", dano: 46, vel: 215, recarga: 4, arco: 40, giro: 8, raio: 32, peso: 10, estrada: 1 },
     barril: { nome: "Barril", dano: 70, vel: 200, recarga: 6, arco: 30, giro: 7, raio: 14, peso: 8, estrada: 1 },
     gelo: { nome: "Gelo", dano: 6, vel: 220, recarga: 4.5, arco: 32, giro: 10, raio: 34, peso: 8, estrada: 1 },
@@ -133,6 +134,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   ciclo: ["comum", "rara", "epica"],
   casal: { chance: 0.015, cada: 8, descanso: 100, fica: 5 },
   // casal da janela: a cada 8 s, 1,5% de chance; depois some por no mínimo 100 s
+  // carta Carona: o Motorista joga latinha (dano em objetos.lata) a cada 'ritmo' segundos; segunda carta, a cada 'rapido'
+  carona: { ritmo: 1.5, rapido: 0.85 },
   // carta Barricada: hp e espeta crescem por onda (cresce); faixa = quanto da rua ela cobre para cima e para baixo; prego = vida a mais na segunda carta
   // na estrada ela cai da picape e corre para trás: dá 'tromba' de dano e quebra depois de 'aguenta' zumbis
   barricada: { hp: 95, cresce: 0.1, espeta: 9, prego: 1.6, faixa: [26, 15], tromba: 45, aguenta: 4, larga: 20 },
@@ -160,7 +163,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     tio: { hp: 1550, vel: 15, corre: 46, dano: 14, facada: 9, pts: 1500, esc: 1.4, peso: 1, cansa: 5, descansa: 2.8, aberto: 1.6, golpes: [2, 5] },
     // churrasqueiro (subchefe, onda só dele): fica lá atrás. Assando leva só 'duro' do dano; jogando a carne leva 'mole'
     // assa e joga = segundos de cada; caes = quantos vêm por carne (+1 a cada 'mais' carnes, até 'limite' na rua). couro = vida dos cachorros dele. Carne no portão: chegam com fome (mais rápidos, mordida x raiva). Carne derrubada no ar: param para comer
-    churras: { hp: 3200, vel: 26, dano: 0, pts: 900, esc: 1.2, peso: 1, duro: 0.2, mole: 2, assa: 3, joga: 2.5, voo: 1.5, caes: 3, mais: 2, limite: 9, fome: 1.5, raiva: 2, couro: 1.7, comida: 3.2 },
+    churras: { hp: 2850, vel: 26, dano: 0, pts: 900, esc: 1.2, peso: 1, duro: 0.2, mole: 2, assa: 3, joga: 2.5, voo: 1.5, caes: 3, mais: 2, limite: 9, fome: 1.5, raiva: 2, couro: 1.45, comida: 3.2 },
     // líder do povo (subchefe da 15): com o megafone na mão chama capangas (levas, em ordem; a última repete) e leva só 'duro'
     // acabaram os capangas: joga o megafone no portão ('jogada' de dano) e fica correndo pela rua levando 'mole', até um assessor devolver. Depois de 'reserva' segundos ele arruma outro
     polit: {
@@ -420,6 +423,10 @@ const Arte = (() => {
       F(g, "#a5c4cf", "M7 14H9V15H7ZM13 13H15V14H13Z", 0);
     },
     cola: (g) => rosto(g, "cola", 0, 0, "icone"),
+    carona: (g) => {
+      g.imageSmoothingEnabled = false;
+      g.drawImage(folhas.moto, 26, 2, 24, 24, 0, 0, 24, 24);
+    },
     barricada: (g) => rosto(g, "barricada", 0, 0, "icone"),
     // bolo de pote: pote transparente com camadas, tampa e colherzinha
     bolo: (g) => {
@@ -811,7 +818,6 @@ const Arte = (() => {
       const x = VW - 8, y = Y0 + 9;
       O(g, "#2a2c35", x - 60, y, 62, 5, 0);
       por(g, quadro("picape", "bate", 2), x, y);
-      if (Personagens.id != "moto") por(g, quadro("motorista", "senta", 0), x - 112, y + 7);
     } else {
       const x = VW - 44, y = Y0 + 5;
       g.lineWidth = 1.3;
@@ -4007,6 +4013,71 @@ const Jbl = /* @__PURE__ */ (() => {
     return L.some((b) => b.m == "toca");
   } };
 })();
+const Carona = /* @__PURE__ */ (() => {
+  let t = 0, cd = 1, j = 9, gole = 0, solta = 0, alvo = null, disse = 0;
+  const c = () => Config.carona, nv = () => Progressao.nv("carona");
+  const mora = () => Jogo.M.fase == "casa2" && Personagens.id != "moto", lugar = () => {
+    const M = Jogo.M, y = M.Y0 + 27;
+    return { x: M.gx(y) - 23, y };
+  };
+  const zerar = () => {
+    cd = 1;
+    j = 9;
+    gole = 0;
+    solta = 0;
+    alvo = null;
+  };
+  function passo(dt) {
+    t += dt;
+    j += dt;
+    if (!mora() || !nv() || Combate.P.caiu) return;
+    gole -= dt;
+    cd -= dt;
+    const M = Jogo.M, p = lugar();
+    if (solta && j > 0.14) {
+      solta = 0;
+      if (alvo && !alvo.morto) Combate.arremesso("lata", { x: alvo.x, y: alvo.y, z: Math.min(55, Inimigos.alt(alvo) * 0.6), alvo }, { x: p.x + 16, y: p.y, z: 60 });
+    }
+    if (cd > 0 || gole > 0) return;
+    let a = null;
+    for (const z of Inimigos.lista) if (!z.morto && !(z.nasce > 0) && z.x < M.VW - 14 && (!a || z.x - M.gx(z.y) < a.x - M.gx(a.y))) a = z;
+    if (!a) {
+      if (j > 3) {
+        j = 0;
+        gole = 1.5;
+      }
+      return;
+    }
+    alvo = a;
+    solta = 1;
+    j = 0;
+    cd = nv() > 1 ? c().rapido : c().ritmo;
+    if (!disse) {
+      disse = 1;
+      Combate.fala(eu(), "essa eu já bebi.", 1.7, 1);
+    }
+  }
+  const eu = () => {
+    const p = lugar();
+    return { t: "x", vis: "x", esc: 1, x: p.x, y: p.y - 8, c: {} };
+  };
+  function desenhar(X) {
+    if (!mora()) return;
+    const A = Arte, p = lugar(), x = Math.round(p.x), y = p.y;
+    X.fillStyle = "#0d0a1288";
+    X.beginPath();
+    X.ellipse(x, y, 19, 4.5, 0, 0, 7);
+    X.fill();
+    if (!nv()) {
+      A.por(X, A.quadro("motorista", "senta", 0), x, y - (t * 2 % 2 < 0.3 ? 1 : 0));
+      return;
+    }
+    A.por(X, A.obj("barril"), x, y - 9);
+    const k = t % 8, q = j < 0.14 ? ["chinelo", 2] : j < 0.34 ? ["chinelo", 3] : alvo && !alvo.morto && cd < 0.35 ? ["chinelo", 0] : ["parado", gole > 0 ? 1 : k < 3 ? 0 : k < 4.5 ? 1 : k < 6 ? 2 : 3];
+    A.por(X, A.quadro("moto", ...q), x, y - 17);
+  }
+  return { zerar, passo, desenhar };
+})();
 const Combate = /* @__PURE__ */ (() => {
   let proj = [], campos = [], part = [], falas = [], textos = [], peds = [], treme = 0, pausa = 0, voCd = 1, braco = 0, raios = [], combo = 0, comboT = 0, choqueT = 0;
   const P = { hp: 100, max: 100, bal: 0, caiu: 0 }, heroi = { k: "", t: 9, ini: 0, q: 0 };
@@ -4027,6 +4098,7 @@ const Combate = /* @__PURE__ */ (() => {
     Jato.zerar();
     Barricada.zerar();
     Jbl.zerar();
+    Carona.zerar();
     Mendigo.zerar();
   };
   const texto = (x, y, s, c = "#fff", z = 11) => {
@@ -4448,6 +4520,10 @@ const Combate = /* @__PURE__ */ (() => {
       lascas(p.x, p.y, p.z + 6, "#7a3a1c", 7, 120);
       lascas(p.x, p.y, p.z + 6, "#fff3d8", 5, 140);
     },
+    lata(p) {
+      Som.toca("quica");
+      lascas(p.x, p.y, p.z, "#ffd24a", 4, 60);
+    },
     cadeira(p, z) {
       if (!z) {
         Som.toca("portao");
@@ -4507,7 +4583,7 @@ const Combate = /* @__PURE__ */ (() => {
   };
   function efeito(p, z) {
     EF[p.k](p, z);
-    if (Progressao.nv("estouro") && !p.o.fixo && p.k != "panela" && p.k != "botijao") explodir(p.x, p.y, 30, 30 * Progressao.objMult());
+    if (Progressao.nv("estouro") && !p.o.fixo && p.k != "lata" && p.k != "panela" && p.k != "botijao") explodir(p.x, p.y, 30, 30 * Progressao.objMult());
   }
   function passo(dt) {
     if (Objetos.calor() > 0.6 && Math.random() < dt * 26 * (Objetos.calor() - 0.4) && Objetos.slots[Objetos.sel] && Objetos.atual() == "revolver" && Objetos.quente()) lascas(Jogo.M.PX + 36, Jogo.M.PY, 54, "#a39292", 1, 24);
@@ -4552,14 +4628,14 @@ const Combate = /* @__PURE__ */ (() => {
       if (sc) {
         Inimigos.estoura(sc);
         p.fim = 1;
-        if (!["chinelo", "cadeira"].includes(p.k)) efeito(p, null);
+        if (!["chinelo", "cadeira", "lata"].includes(p.k)) efeito(p, null);
         continue;
       }
       const bm = Inimigos.bombas.find((b) => !b.fim && Math.abs(p.x - b.x) < 14 && Math.abs(p.y - b.y) < 13 && p.z < 26);
       if (bm) {
         p.fim = 1;
         Inimigos.detona(bm);
-        if (!["chinelo", "cadeira"].includes(p.k)) efeito(p, null);
+        if (!["chinelo", "cadeira", "lata"].includes(p.k)) efeito(p, null);
         continue;
       }
       let z = null;
@@ -4568,7 +4644,7 @@ const Combate = /* @__PURE__ */ (() => {
         p.ja.push(tc);
         p.fim = 1;
         noCarrinho(tc, p.dano);
-        if (!["chinelo", "cadeira"].includes(p.k)) efeito(p, null);
+        if (!["chinelo", "cadeira", "lata"].includes(p.k)) efeito(p, null);
         continue;
       }
       if (p.x > M.gx(p.y)) for (const q of Inimigos.lista) {
@@ -4583,7 +4659,7 @@ const Combate = /* @__PURE__ */ (() => {
       if (z) {
         p.ja.push(z);
         const area = ["engradado", "barril", "gelo", "bolo", "panela", "cafe", "sabao", "ventilador", "caixa", "botijao"].includes(p.k);
-        if (!area) ferir(z, p.dano, { testa: p.testa && z == p.alvo || p.k == "jaca" && 0, emp: p.o.empurra || (p.k == "chinelo" ? 2.5 : 0) });
+        if (!area) ferir(z, p.dano, { testa: p.testa && z == p.alvo || p.k == "jaca" && 0, emp: p.o.empurra || (p.k == "chinelo" || p.k == "lata" ? 2.5 : 0) });
         if (p.k == "cadeira" && p.ja.length < p.o.fura && a < 1) continue;
         p.fim = 1;
         efeito(p, z);
@@ -5023,6 +5099,7 @@ const Combate = /* @__PURE__ */ (() => {
     const M = Jogo.M, A = Arte;
     for (const c of campos) if (c.k == "cafe" || c.k == "sabao" || c.k == "cratera") campoD(X, c);
     mira(X, t);
+    Carona.desenhar(X);
     portao(X);
     const L = [...Jbl.lista.map((b) => ({ y: b.y, d: () => Jbl.desenhar(X, b) })), { y: Barricada.y(), d: () => Barricada.desenhar(X) }, ...Inimigos.lista.map((z) => ({ y: z.y, d: () => Inimigos.desenhar(X, z) })), ...Mendigo.lista.map((m) => ({ y: m.y + (m.m == "senta" ? 0.5 : 9), d: () => Mendigo.desenhar(X, m) })), ...Inimigos.saindo.map((s) => ({ y: s.y, d: () => {
       sombra(X, s.x, s.y, 10);
@@ -5213,6 +5290,9 @@ const Progressao = /* @__PURE__ */ (() => {
     }, get ic() {
       return st.amigo == "velho" ? "velho" : "mendigo";
     }, se: () => !nv("turma") },
+    { id: "carona", r: "epica", max: 2, nome: "Carona", get txt() {
+      return nv("carona") ? "Mais cerveja. O motorista joga latinha quase no dobro da velocidade." : "O motorista levanta e joga latinha por cima do portão. Já ia beber mesmo.";
+    }, ic: "carona", se: () => st.onda > Config.estrada.ondas[1] && Personagens.id != "moto" },
     { id: "cerca", r: "comum", max: 3, nome: "Gato na cerca", txt: "Dá choque em quem encosta no portão.", ic: "raio" },
     { id: "petisco", r: "comum", max: 2, nome: "Petisco", txt: "O cachorro vem mais, morde mais forte e erra menos de dono.", ic: "osso" },
     { id: "dois", r: "epica", nome: "Matilha", txt: "O assovio chama dois. Cada um pode ser o errado.", ic: "matilha" },
@@ -5256,6 +5336,7 @@ const Progressao = /* @__PURE__ */ (() => {
     if (st.ofertas) return st.ofertas.map(carta).filter(Boolean).map(vista);
     const L = CARTAS.filter(pode), R = [], c = cor();
     if (c == "rara" && !nv("porte")) R.push(carta("porte"));
+    if (st.onda == Config.estrada.ondas[1] + 1 && !nv("carona") && pode(carta("carona"))) R.push(carta("carona"));
     for (const r of [c, "epica", "rara", "comum"]) {
       const D = L.filter((q) => q.r == r && !R.includes(q));
       while (R.length < 3 && D.length) R.push(D.splice(Math.random() * D.length | 0, 1)[0]);
@@ -5942,7 +6023,7 @@ const Jogo = (() => {
       if (a && estado == "jogo") Combate.lancar(a.x, a.y);
       const d = Combate.passo(dt);
       Objetos.passo(dt);
-      if (estado == "jogo") Jato.passo(d), Barricada.passo(d), Jbl.passo(d);
+      if (estado == "jogo") Jato.passo(d), Barricada.passo(d), Jbl.passo(d), Carona.passo(d);
       if (estado == "jogo") {
         Cachorro.passo(d);
         Habilidade.passo(d);
