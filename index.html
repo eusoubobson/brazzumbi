@@ -4329,6 +4329,7 @@ const Progressao = /* @__PURE__ */ (() => {
       return {};
     }
   }, gravar = (o) => {
+    if (st.teste) return;
     try {
       localStorage.setItem("portao", JSON.stringify({ ...ler(), ...o }));
     } catch (e) {
@@ -4347,7 +4348,20 @@ const Progressao = /* @__PURE__ */ (() => {
     Combate.P.hp = Combate.P.max = Config.portao;
   };
   const pressa = () => (nv("aperto") && Combate.P.hp < Combate.P.max * 0.5 ? 0.55 : 1) * Habilidade.ritmo();
-  return { st, CARTAS, NOMES, chefao, chefes, nv, ofertas, levar, levadas, ler, gravar, foto, repor, zerar, pressa, ganhar: (p) => {
+  const testar = (n) => {
+    zerar();
+    st.teste = 1;
+    for (let k = 2; k <= n; k++) {
+      st.onda = k;
+      st.ofertas = null;
+      const O = ofertas();
+      if (O.length && k < n) levar(O[0].id);
+    }
+    st.onda = n;
+    st.ofertas = null;
+    Combate.P.hp = Combate.P.max;
+  };
+  return { testar, st, CARTAS, NOMES, chefao, chefes, nv, ofertas, levar, levadas, ler, gravar, foto, repor, zerar, pressa, ganhar: (p) => {
     st.pts += p;
   }, forca: () => (1 + 0.6 * nv("isopor")) * Habilidade.forca(), bracoMult: () => 0.75 ** nv("braco") * pressa(), chineloMult: () => 1 + 0.6 * nv("chinelo"), casaMult: () => 0.7 ** nv("casa") * pressa(), objMult: () => 1 + 0.6 * nv("peso") };
 })();
@@ -4802,6 +4816,7 @@ const Jogo = (() => {
     }
   }
   function escolher() {
+    Progressao.st.teste = 0;
     vai("casa");
     estado = "inicio";
     Interface.soltar();
@@ -5068,9 +5083,16 @@ const Jogo = (() => {
     Personagens.usar(Progressao.ler().main);
     Vibra.ligada = !Progressao.ler().semVibra;
     inicio();
-    if (d && d.st && d.st.onda) {
+    const u = new URLSearchParams(location.search), onda = u.has("picape") ? 10 : Math.min(40, +u.get("onda") | 0);
+    if (onda > 0) {
+      Progressao.testar(onda);
+      Progressao.st.quem = Personagens.id;
+      infinito = onda > Config.ondasVitoria;
+      comecarOnda();
+      if (u.has("picape")) Inimigos.fila = [];
+    } else if (d && d.st && d.st.onda) {
       Progressao.repor(d);
-      infinito = d.st.onda > 8;
+      infinito = d.st.onda > Config.ondasVitoria;
       if (d.st.ofertas) abrirCartas();
       else {
         comecarOnda();
