@@ -86,8 +86,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     // jotabelesque: toca = segundos de pagode (raio = quem dança), depois o grave: dano e empurrão até 'grave' de distância. Fixa na mão com a carta: volta em 'sempre'
     caixa: { nome: "Jota", dano: 30, vel: 200, recarga: 7, arco: 36, giro: 5, raio: 46, peso: 6, toca: 2.9, grave: 62, empurra: 30, sempre: 9 },
     // só na caçamba da picape (estrada:1); amb = sai na casa e na caçamba
-    // carta Cola com mentos: botão próprio. empurra = pixels por segundo. sacode = segundos chacoalhando, jorra = segundos de jato, dano (quase nada) a cada 0,3 s, longe = alcance, sempre = recarga
-    cola: { nome: "Cola", dano: 12, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 150, pesados: { pedreiro: 0.25, tio: 0.25, monte: 0.25, carrinho: 0.6, churras: 0, polit: 0 } },
+    // carta Cola com mentos: botão próprio. empurra = pixels por segundo. sacode = segundos chacoalhando, jorra = segundos de jato, dano (quase nada) a cada 0,3 s, fim = abaixo dessa fração de vida o jato finaliza (em chefe não mata: o dano vai vezes 'chefe'), longe = alcance, sempre = recarga
+    cola: { nome: "Cola", dano: 12, fim: 0.3, chefe: 4, vel: 0, recarga: 15, sempre: 15, arco: 0, giro: 0, so: 1, sacode: 0.9, jorra: 2.8, longe: 290, empurra: 150, pesados: { pedreiro: 0.25, tio: 0.25, monte: 0.25, carrinho: 0.6, churras: 0, polit: 0 } },
     // barricada: botão da carta. Cai onde o jogador apontar; só uma por vez
     barricada: { nome: "Barricada", dano: 0, vel: 0, recarga: 20, sempre: 20, arco: 0, giro: 0, so: 1, raio: 38 },
     lata: { nome: "Latinha", dano: 24, vel: 330, recarga: 1, arco: 18, giro: 20, so: 1 },
@@ -3675,13 +3675,14 @@ const Cena = /* @__PURE__ */ (() => {
   } };
 })();
 const Jato = /* @__PURE__ */ (() => {
-  let t = 0, on = 0, tic = 0, tic2 = 0, ang = -0.05, alvo = null, disse = 0, vaza = [];
+  let t = 0, on = 0, tic = 0, tic2 = 0, fimT = -9, ang = -0.05, alvo = null, disse = 0, vaza = [];
   const c = () => Config.objetos.cola;
   const fase = () => !on ? "" : t < c().sacode ? "sacode" : t < c().sacode + c().jorra ? "jato" : "vazia";
   const bico = () => ({ x: Jogo.M.PX + 30, y: Jogo.M.PY - 46 });
   function comeca(x, y) {
     on = 1;
     t = tic = 0;
+    fimT = -9;
     alvo = { x, y };
     vaza = [];
     Som.toca("gole");
@@ -3742,8 +3743,20 @@ const Jato = /* @__PURE__ */ (() => {
         Som.toca("jato");
         if (++tic2 % 3 == 0) {
           for (const z of [...Inimigos.lista]) if (pega(z)) {
-            const f0 = z.fl;
-            Combate.ferir(z, o.dano * Progressao.objMult(), { area: 1 });
+            const f0 = z.fl, fraco = z.hp <= z.max * o.fim;
+            if (fraco && !z.c.peso) {
+              const x = z.x, y = z.y - Inimigos.alt(z) - 6;
+              Combate.ferir(z, z.hp + 1, { area: 1, mudo: 1 });
+              Combate.lascas(z.x, z.y, 24, "#fff3d8", 12, 130);
+              Combate.lascas(z.x, z.y, 24, "#8a5238", 8, 110);
+              if (z.morto && t - fimT > 0.35) {
+                fimT = t;
+                Combate.texto(x, y, "FINALIZOU!", "#ffd24a", 13);
+                Som.toca("testa");
+              }
+              continue;
+            }
+            Combate.ferir(z, o.dano * Progressao.objMult() * (fraco ? o.chefe : 1), { area: 1 });
             z.fl = f0;
           }
         }
@@ -5287,7 +5300,7 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "casa", r: "comum", max: 3, nome: "Casa de acumulador", txt: "Objetos novos aparecem 30% antes.", ic: "entulho" },
     { id: "peso", r: "comum", max: 3, nome: "Móvel de herança", txt: "+60% de dano nos objetos da casa.", ic: "bau" },
     { id: "mao", r: "rara", nome: "Mais uma mão", txt: "Você segura um objeto a mais.", ic: "sacola" },
-    { id: "cola", r: "epica", nome: "Cola com mentos", txt: "Fica na sua mão. Sacode e solta um jato que joga todo mundo para trás. Dói pouco.", ic: "cola" },
+    { id: "cola", r: "epica", nome: "Cola com mentos", txt: "Fica na sua mão. O jato joga todo mundo para trás. Quem está com pouca vida não volta.", ic: "cola" },
     { id: "estouro", r: "epica", nome: "Tudo com pólvora", txt: "Qualquer objeto da casa explode ao cair.", ic: "pavio" },
     { id: "gas", r: "rara", max: 2, nome: "Vazamento de gás", txt: "Explosões 35% maiores e mais fortes. Vale para a bomba do entregador.", ic: "fogo" },
     { id: "vo", r: "epica", max: 2, nome: "Vó na janela", txt: "Chinelos saem da janela sozinhos. Ninguém nunca viu a vó.", ic: "janela" },
