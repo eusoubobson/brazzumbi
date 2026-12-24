@@ -115,21 +115,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     novato: { hp: 34, vel: 27, dano: 4, pts: 25, esc: 1, espera: 5, corre: 1.9 },
     // traficante: para longe e atira no portão; acertar enquanto ele mira estraga o tiro. Acabaram as rodadas, vem na faca
     traficante: { hp: 64, vel: 18, dano: 8, pts: 45, esc: 1, mira: 1.3, tiro: 5, tiros: 2, descansa: 2.2, rodadas: 3 },
-    // pedreiro: lentíssimo e parrudo (firme = não é empurrado). No portão dá uma pazada e liga a furadeira: o dano por segundo
-    // começa em 'ini' e dobra a cada 'dobra' segundos até 'max'; zera se ele for atordoado
-    pedreiro: {
-      hp: 430,
-      vel: 4.5,
-      dano: 8,
-      pts: 150,
-      esc: 1,
-      firme: 1,
-      ini: 2,
-      dobra: 2,
-      max: 40,
-      // antes da onda 7 ele incomoda mais do que machuca: vida (parte da total), pazada e teto da furadeira por segundo
-      leve: { 4: { vida: 0.6, pa: 4, max: 4 }, 6: { vida: 0.75, pa: 5, max: 9 } }
-    },
+    // pedreiro: lentíssimo e parrudo. Vida e dano são sempre os mesmos, em qualquer onda (fixo); firme = não é empurrado
+    // no portão dá uma pazada e liga a furadeira: o dano por segundo começa em 'ini', dobra a cada 'dobra' segundos até 'max' e zera se ele for atordoado
+    pedreiro: { hp: 600, vel: 4.5, dano: 5, pts: 150, esc: 1, fixo: 1, firme: 1, ini: 1, dobra: 6, max: 12 },
     coach: { hp: 55, vel: 14, dano: 5, pts: 40, esc: 1, motiva: 1.65, folego: 5.5 },
     // chefão: hp dividido em duas barras; na primeira empurra o carrinho, na segunda corre com a faca
     tio: { hp: 1550, vel: 15, corre: 46, dano: 14, facada: 9, pts: 1500, esc: 1.4, peso: 1 },
@@ -1054,12 +1042,7 @@ const Inimigos = /* @__PURE__ */ (() => {
         z.hp = z.max = c.hp * mult * Config.visita;
       }
     }
-    if (t == "pedreiro") {
-      const o = Progressao.st.onda, l = o < 7 && (c.leve[o] || c.leve[o < 6 ? 4 : 6]);
-      z.teto = l ? l.max : c.max;
-      z.pazada = l ? l.pa : c.dano;
-      if (l) z.hp = z.max *= l.vida;
-    }
+    if (c.fixo) z.hp = z.max = c.hp;
     lista.push(z);
     return z;
   }
@@ -1185,7 +1168,7 @@ const Inimigos = /* @__PURE__ */ (() => {
     }
   }
   let reversa = 0;
-  const porSeg = (z) => Math.min(z.teto, z.c.ini * 2 ** (z.fur / z.c.dobra));
+  const porSeg = (z) => Math.min(z.c.max, z.c.ini * 2 ** (z.fur / z.c.dobra));
   const calor = (z) => z.ob == "fura" ? Math.min(1, Math.log2(porSeg(z) / z.c.ini) / Math.log2(z.c.max / z.c.ini)) : 0;
   function paraObra(z) {
     if (z.ob == "fura" && z.fur > 1) Combate.texto(z.x - 10, z.y - 74, "desligou.", "#d8cdb8", 11);
@@ -1206,7 +1189,7 @@ const Inimigos = /* @__PURE__ */ (() => {
     } else if (z.ob == "pa") {
       if (!z.bateu && z.gt <= 0.75) {
         z.bateu = 1;
-        Combate.danoPortao(z.pazada, z);
+        Combate.danoPortao(c.dano, z);
         Combate.tremer(8);
         Combate.lascas(z.x - 34, z.y, 4, "#ffb52a", 9, 120);
         if (!reversa || Math.random() < 0.3) {
@@ -3782,7 +3765,7 @@ const Jogo = (() => {
     estado = "jogo";
     Interface.mostrar("");
     $("dica").hidden = true;
-    const dica = { 1: matchMedia("(pointer:coarse)").matches ? "Arraste o dedo em qualquer canto para mirar. Na testa dói o dobro!" : "Segure o clique num zumbi para tacar o chinelo. Na testa dói o dobro!", 2: "Panela, cadeira e o resto da casa saem quando você solta o dedo. O Assovio chama o cachorro, só não garanto qual.", 3: "Pare o entregador na rua e a bomba dele pega os zumbis. Se ele chegar, ela explode no seu portão.", 4: "Acerte o saco de lixo no ar. E atordoe o pedreiro: a furadeira dele só para assim.", 5: "A dupla para na rua para conversar. Acertou um, os dois correm.", 6: "O traficante atira de longe. Acerte enquanto ele mira e ele perde o tiro.", 7: "Agora a furadeira é das grandes e fura cada vez mais rápido. Atordoar o pedreiro zera tudo." }[n];
+    const dica = { 1: matchMedia("(pointer:coarse)").matches ? "Arraste o dedo em qualquer canto para mirar. Na testa dói o dobro!" : "Segure o clique num zumbi para tacar o chinelo. Na testa dói o dobro!", 2: "Panela, cadeira e o resto da casa saem quando você solta o dedo. O Assovio chama o cachorro, só não garanto qual.", 3: "Pare o entregador na rua e a bomba dele pega os zumbis. Se ele chegar, ela explode no seu portão.", 4: "Acerte o saco de lixo no ar. E atordoe o pedreiro: a furadeira dele só para assim.", 5: "A dupla para na rua para conversar. Acertou um, os dois correm.", 6: "O traficante atira de longe. Acerte enquanto ele mira e ele perde o tiro." }[n];
     if (dica) {
       const m0 = Progressao.st.mortos;
       setTimeout(() => {
