@@ -104,10 +104,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   // azar: chance de vir o cachorro zumbi
   // lendária Pente sem fundo no rifle: não recarrega, mas esquenta. tiros seguidos até travar (+bala por Caixa de bala), avisa e chance como no cano cortado, trava em segundos; parou de atirar por 'folga', esfria um tiro a cada 'esfria'
   calor: { tiros: 24, bala: 3, avisa: 0.6, chance: 1.6, trava: 5, folga: 0.5, esfria: 0.1, naMao: 0.1 },
-  // cano cortado: 3 tiros rápidos e trava. O tiro guardado volta no mesmo ritmo da trava (15 s / 3), para trocar de arma não virar atalho. tiros = até travar (+bala por Caixa de bala, +semFundo com a lendária). Em 'avisa' (60%) o personagem reclama
+  // cano cortado: 4 tiros rápidos e trava. O tiro guardado volta no mesmo ritmo da trava (15 s / 4), para trocar de arma não virar atalho. tiros = até travar (+bala por Caixa de bala, +semFundo com a lendária). Em 'avisa' (60%) o personagem reclama
   // chegou em 100%: trava por 'trava' segundos, mas nunca antes de 'chance' segundos depois do aviso
   // esfria = segundos por tiro com outra arma na mão; naMao = com ela na mão, parada. Leque que abre com a distância; longe demais perde força
-  cano: { recarga: 0.3, tiros: 3, bala: 1, semFundo: 2, avisa: 0.6, chance: 0, trava: 15, folga: 0.4, esfria: 5, naMao: 5, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
+  cano: { recarga: 0.3, tiros: 4, bala: 1, semFundo: 2, avisa: 0.6, chance: 0, trava: 15, folga: 0.4, esfria: 3.75, naMao: 3.75, dano: 3.6, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
   falas: { intervalo: 6, chance: 0.4 },
   // segundos de silêncio entre falas de inimigos, e chance de falar depois disso
   // mendigo: sede = socos até beber; bebado = segundos batendo mais forte; silencio/feio = segundos mínimos entre falas
@@ -4409,7 +4409,7 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "municao", r: "rara", max: 3, pre: "porte", nome: "Caixa de bala", get txt() {
       return nv("cano") ? "O cano cortado aguenta +1 tiro e dá +40% de dano." : nv("infinita") ? "Demora mais para esquentar e +40% de dano na arma." : "+3 tiros por pente e +40% de dano na arma.";
     }, ic: "balas" },
-    { id: "cano", r: "epica", pre: "porte", nome: "Cano cortado", txt: "Troca o rifle pela escopeta. São 3 tiros que pegam todo mundo na frente, aí trava por 15 segundos.", ic: "cano" },
+    { id: "cano", r: "epica", pre: "porte", nome: "Cano cortado", txt: "Troca o rifle pela escopeta. São 4 tiros fortes que pegam todo mundo na frente, aí trava por 15 segundos.", ic: "cano" },
     { id: "chinelo", r: "comum", max: 3, nome: "Chinelo da vó", txt: "+60% de dano no chinelo.", ic: "chinelao" },
     { id: "braco", r: "comum", max: 3, nome: "Braço de feirante", txt: "Chinelo sai 25% mais rápido.", ic: "forte" },
     { id: "par", r: "epica", nome: "O par completo", txt: "Cada arremesso joga dois chinelos, um em cada zumbi.", ic: "par" },
