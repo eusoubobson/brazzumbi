@@ -102,12 +102,12 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
   estrada: { ondas: [11, 12], depois: 10, vel: 120, buraco: 7, tranco: 34, corre: 1.3, fila: { 11: { comum: 16, geek: 14, cao: 8, entrega: 6, testemunha: 3 }, 12: { comum: 18, geek: 16, cao: 12, entrega: 8, testemunha: 4 } } },
   assovio: { recarga: 16, fica: 8, morde: 12, azar: [0.3, 0.18, 0.08] },
   // azar: chance de vir o cachorro zumbi
-  // lendária Pente sem fundo na pistola: não recarrega, mas esquenta. tiros seguidos até travar (+bala por Caixa de bala), trava em segundos; parou de atirar por 'folga', esfria um tiro a cada 'esfria'
-  calor: { tiros: 20, bala: 2, trava: 2.2, folga: 0.5, esfria: 0.1, naMao: 0.1 },
-  // cano cortado: rajada rápida que esquenta. tiros = até travar (+bala por Caixa de bala, +semFundo com a lendária). Faltando 'avisa' tiros, vem o aviso
-  // ignorou: trava até o fim da onda, mas nunca antes de 'chance' segundos depois do aviso
+  // lendária Pente sem fundo na pistola: não recarrega, mas esquenta. tiros seguidos até travar (+bala por Caixa de bala), avisa e chance como no cano cortado, trava em segundos; parou de atirar por 'folga', esfria um tiro a cada 'esfria'
+  calor: { tiros: 20, bala: 2, avisa: 0.6, chance: 1.6, trava: 8, folga: 0.5, esfria: 0.1, naMao: 0.1 },
+  // cano cortado: rajada rápida que esquenta. tiros = até travar (+bala por Caixa de bala, +semFundo com a lendária). Em 'avisa' (60%) o personagem reclama
+  // chegou em 100%: trava por 'trava' segundos, mas nunca antes de 'chance' segundos depois do aviso
   // esfria = segundos por tiro com outra arma na mão; naMao = com ela na mão, parada. Leque que abre com a distância; longe demais perde força
-  cano: { recarga: 0.3, tiros: 9, bala: 1, semFundo: 3, avisa: 4, chance: 1.6, trava: 1e6, folga: 0.4, esfria: 0.6, naMao: 1.4, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
+  cano: { recarga: 0.3, tiros: 9, bala: 1, semFundo: 3, avisa: 0.6, chance: 1.6, trava: 15, folga: 0.4, esfria: 0.6, naMao: 1.4, dano: 1.8, boca: 11, abre: 0.17, longe: 300, perde: 0.55, empurra: 24 },
   falas: { intervalo: 6, chance: 0.4 },
   // segundos de silêncio entre falas de inimigos, e chance de falar depois disso
   // mendigo: sede = socos até beber; bebado = segundos batendo mais forte; silencio/feio = segundos mínimos entre falas
@@ -2286,7 +2286,7 @@ const Objetos = /* @__PURE__ */ (() => {
     parado += dt;
     if (avisou > 0) avisou += dt;
     const q = quente2();
-    if (avisou > 0 && q && q.avisa && pente > q.avisa + 1) avisou = 0;
+    if (avisou > 0 && q && calor() < q.avisa - 0.12) avisou = 0;
     if (q && trocando <= 0 && parado > q.folga) pente = Math.min(cap(), pente + dt / (slots[sel] && slots[sel].k == "revolver" ? q.naMao : q.esfria));
   }
   function sorteiaFora(s) {
@@ -2296,7 +2296,7 @@ const Objetos = /* @__PURE__ */ (() => {
   function escolher(i) {
     if (!slots[i]) return;
     const s = slots[i];
-    if (s.novo && s.cd > 0 || s.k == "revolver" && trocando > 1e3) {
+    if (s.novo && s.cd > 0 || s.k == "revolver" && trocando > 0 && quente2()) {
       Som.toca("vazio");
       return;
     }
@@ -2314,12 +2314,12 @@ const Objetos = /* @__PURE__ */ (() => {
       s.cd = s.max = (q && q.recarga || o.recarga) * pr;
       parado = 0;
       pente -= 1;
-      if (q && q.avisa) {
-        if (!avisou && pente <= q.avisa) {
+      if (q) {
+        if (!avisou && calor() >= q.avisa - 1e-6) {
           avisou = 0.01;
           Som.toca("vazio");
           Vibra.golpe(8);
-          Interface.recado("Ela tá esquentando muito. Troca de arma.", 2200);
+          Combate.meu("tá esquentando muito.", 1.7, 1);
         }
         if (pente < 1 && avisou < q.chance) pente = 1;
       }
@@ -2329,10 +2329,8 @@ const Objetos = /* @__PURE__ */ (() => {
         if (q) {
           Som.toca("vazio");
           Combate.texto(Jogo.M.PX + 34, Jogo.M.PY - 74, "TRAVOU!", "#d8432f", 14);
-          if (q.trava > 1e3) {
-            sel = volta = 0;
-            Interface.recado("Travou. Agora só na próxima onda.", 2600);
-          }
+          avisou = 0;
+          sel = volta = 0;
         }
       }
       return k;
@@ -4287,7 +4285,7 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "municao", r: "rara", max: 3, pre: "porte", nome: "Caixa de bala", get txt() {
       return nv("cano") ? "O cano cortado aguenta +1 tiro e dá +40% de dano." : nv("infinita") ? "Demora mais para esquentar e +40% de dano na arma." : "+3 tiros por pente e +40% de dano na arma.";
     }, ic: "balas" },
-    { id: "cano", r: "epica", pre: "porte", nome: "Cano cortado", txt: "+80% de dano em todo mundo na frente. Esquenta. Se ignorar o aviso, trava até a próxima onda.", ic: "cano" },
+    { id: "cano", r: "epica", pre: "porte", nome: "Cano cortado", txt: "+80% de dano em todo mundo na frente. Esquenta. Se chegar em 100%, trava por um bom tempo.", ic: "cano" },
     { id: "chinelo", r: "comum", max: 3, nome: "Chinelo da vó", txt: "+60% de dano no chinelo.", ic: "chinelao" },
     { id: "braco", r: "comum", max: 3, nome: "Braço de feirante", txt: "Chinelo sai 25% mais rápido.", ic: "forte" },
     { id: "par", r: "epica", nome: "O par completo", txt: "Cada arremesso joga dois chinelos, um em cada zumbi.", ic: "par" },
@@ -4318,7 +4316,7 @@ const Progressao = /* @__PURE__ */ (() => {
     { id: "chuva", r: "lendaria", nome: "Chuva de chinelo", txt: "Cada arremesso leva mais quatro chinelos junto.", ic: "chuva" },
     { id: "revenda", r: "lendaria", nome: "Revenda de gás", txt: "Sempre tem um botijão na sua mão. Volta em 4 segundos.", ic: "revenda" },
     { id: "infinita", r: "lendaria", pre: "porte", nome: "Pente sem fundo", get txt() {
-      return nv("cano") ? "O cano cortado aguenta mais 3 tiros antes de travar." : "A pistola não recarrega mais. Se atirar sem parar, ela esquenta e trava.";
+      return nv("cano") ? "O cano cortado aguenta mais 3 tiros antes de travar." : "A pistola não recarrega mais. Esquenta, e se chegar em 100% trava.";
     }, ic: "infinita" },
     { id: "segunda", r: "lendaria", nome: "Segunda via do portão", txt: "Quando o portão cai, ele levanta de novo com 40%. Uma vez por onda.", ic: "segunda" },
     { id: "turma", r: "lendaria", nome: "Dupla da calçada", txt: "O mendigo e o velho da praça, os dois no seu portão.", ic: "turma" },
@@ -4469,7 +4467,7 @@ const Interface = (() => {
       b.classList.toggle("novo", !!q.novo);
       if (q.k == "revolver") {
         b.classList.toggle("quente", Objetos.avisou);
-        const t = Objetos.trocando > 0 ? Objetos.quente() ? "Travou" : "Recarga" : Objetos.quente() ? "Calor: " + Math.round((1 - Objetos.pente / Objetos.cap()) * 100) + "%" : (Progressao.nv("cano") ? "Tiros: " : "Balas: ") + Objetos.pente;
+        const t = Objetos.trocando > 0 ? Objetos.quente() ? "Travou: " + Math.ceil(Objetos.trocando) : "Recarga" : Objetos.quente() ? "Calor: " + Math.round((1 - Objetos.pente / Objetos.cap()) * 100) + "%" : (Progressao.nv("cano") ? "Tiros: " : "Balas: ") + Objetos.pente;
         if (b.children[2].textContent != t) b.children[2].textContent = t;
       }
     });
