@@ -31,10 +31,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
 #aviso{position:absolute;top:calc(var(--st) + 50px);display:flex;gap:18px;align-items:center;justify-content:center;font-size:23px;left:0;right:0;text-align:center;pointer-events:none;color:#d8cdb8;background:#0d0a12e8;border:solid var(--ver);border-width:4px 0;padding:0 12px 3px;animation:av 2.1s both}#aviso b{display:block;font:400 44px/1 "Jersey 15",monospace;color:#fff3d8}
 @keyframes av{0%{transform:translateX(-100%)}12%,84%{transform:none}100%{transform:translateX(100%)}}
 #dica{position:absolute;left:50%;width:min(370px,60%);transform:translateX(-30%);top:calc(var(--st) + 50px);text-align:center;pointer-events:none;color:#fff3d8;background:#0d0a12e8;border:3px solid #a39292;padding:7px 10px;line-height:1.1}
-#mao{position:absolute;left:0;right:0;bottom:0;height:calc(78px + var(--sb));padding:6px 0 0 calc(12px + var(--sl));display:flex;gap:6px;background:#1a1420;background-image:linear-gradient(90deg,#0d0a12 3px,transparent 3px),linear-gradient(#0d0a12 3px,transparent 3px);background-size:27px 27px;border-top:3px solid #57455a}
-#mao button{position:relative;display:flex;flex-direction:column;align-items:center;flex:none;width:clamp(62px,calc(var(--lw)*.088),86px);height:66px;padding:0;color:#d8cdb8;background:#3d2f42;border:3px solid #0d0a12;box-shadow:inset 0 3px 0 #57455a,inset 0 -4px 0 #2a2030;overflow:hidden;touch-action:none}
+#mao{position:absolute;left:0;right:0;bottom:0;height:calc(78px + var(--sb));padding:6px calc(186px + var(--sr)) 0 calc(12px + var(--sl));display:flex;gap:6px;background:#1a1420;background-image:linear-gradient(90deg,#0d0a12 3px,transparent 3px),linear-gradient(#0d0a12 3px,transparent 3px);background-size:27px 27px;border-top:3px solid #57455a}
+#mao button{position:relative;display:flex;flex-direction:column;align-items:center;flex:0 1 auto;min-width:46px;width:clamp(62px,calc(var(--lw)*.088),86px);height:66px;padding:0;color:#d8cdb8;background:#3d2f42;border:3px solid #0d0a12;box-shadow:inset 0 3px 0 #57455a,inset 0 -4px 0 #2a2030;overflow:hidden;touch-action:none}
 #mao canvas{width:48px;height:48px;margin-top:-1px}#mao span{position:absolute;left:0;right:0;bottom:3px;font-size:16px;line-height:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mao i{position:absolute;top:0;right:0;bottom:0;left:0;background:#0d0a12bb;transform-origin:bottom;transform:scaleY(0)}#mao .api{background:#37573a;box-shadow:inset 0 3px 0 #5c7f3f,inset 0 -4px 0 #22382a}#mao .sel{color:#fff3d8;background:#6b1620;border-color:#ffd24a;box-shadow:inset 0 -4px 0 #3a0f18;transform:translateY(-4px)}#mao .novo canvas{opacity:.25}#mao .novo{background:#1a1420;box-shadow:none}
+#mao i{position:absolute;top:0;right:0;bottom:0;left:0;background:#0d0a12bb;transform-origin:bottom;transform:scaleY(0)}#mao .api{background:#37573a;box-shadow:inset 0 3px 0 #5c7f3f,inset 0 -4px 0 #22382a}#mao .hab{background:#5a549a;box-shadow:inset 0 3px 0 #8a84cc,inset 0 -4px 0 #3f3a72}#mao .hab.on{background:#b8662a;border-color:#ffd24a;color:#fff3d8}#mao .hab.on i{display:none}#mao .sel{color:#fff3d8;background:#6b1620;border-color:#ffd24a;box-shadow:inset 0 -4px 0 #3a0f18;transform:translateY(-4px)}#mao .novo canvas{opacity:.25}#mao .novo{background:#1a1420;box-shadow:none}
 #nums{position:absolute;right:calc(12px + var(--sr));bottom:calc(var(--sb) + 7px);display:grid;grid-template-columns:auto auto;gap:4px;pointer-events:none;color:#fff3d8;font-size:19px;line-height:1.1;text-align:right}#nums span{background:var(--ink);padding:4px 9px}#nums span:empty{visibility:hidden}#nums b{font-weight:400}#faltam{grid-column:1/3}
 </style>
 <div id="hud" hidden><div id="vidac"><div id="barra"></div><span id="vida"></span></div><div id="chefe" hidden><span id="chefen">Zumbi Tiozão</span><div class="duas"><div><div id="chefec"></div></div><div><div id="chefeb"></div></div></div></div><button id="pausa" aria-label="Pausar"></button></div>
@@ -85,6 +85,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}[hidd
     caixa: { nome: "Caixa de som", dano: 5, vel: 200, recarga: 7, arco: 36, giro: 5, raio: 46, peso: 6 },
     botijao: { nome: "Botijão", dano: 120, vel: 190, recarga: 9, arco: 40, giro: 8, raio: 52, peso: 4 }
   },
+  // pancar (Bobson): corre = ida ou volta, dentro = tempo sumido, dura = segundos acelerado, ritmo = quanto sobra de cada recarga
+  habilidades: { pancar: { nome: "Pancar", recarga: 26, corre: 0.28, dentro: 0.7, dura: 7, ritmo: 0.35 } },
   assovio: { recarga: 16, fica: 8, morde: 12, azar: [0.3, 0.18, 0.08] },
   // azar: chance de vir o cachorro zumbi
   // cano cortado: metade do pente, mais dano e um leque que abre com a distância; longe demais perde força
@@ -348,6 +350,11 @@ const Arte = (() => {
         O(g, "#2f76a8", x, 14, 4.2);
         O(g, "#0d0a12", x, 14, 2.2, 2.2, 0);
       }
+    },
+    pancar: (g) => {
+      g.imageSmoothingEnabled = false;
+      g.drawImage(folhas.heroi, 20 * 114 + 41, 1, 24, 24, 0, 0, 24, 24);
+      Habilidade.olhos(g, 20, -41, -1, 0, 1);
     },
     assovio: (g) => rosto(g, "caramelo", 0, 0, "late"),
     botijao: (g) => {
@@ -998,7 +1005,7 @@ const Personagens = /* @__PURE__ */ (() => {
       id: "heroi",
       nome: "Bobson",
       chinelo: "chinelo",
-      hab: null,
+      hab: { id: "pancar", txt: "Pancar: some para dentro de casa e volta atacando quase 3x mais rápido." },
       falas: {},
       // prévia da tela de escolha: [ação, quadro]
       previa: (t, sim) => sim ? t % 2.4 < 0.8 ? ["chinelo", 1] : t % 2.4 < 1 ? ["chinelo", 2] : t % 2.4 < 1.25 ? ["chinelo", 3] : ["parado", 0] : ["parado", 0]
@@ -2367,6 +2374,96 @@ const Cachorro = /* @__PURE__ */ (() => {
     return lista;
   } };
 })();
+const Habilidade = /* @__PURE__ */ (() => {
+  let fase = "", t = 0, resta = 0, disse = 0;
+  const slot = { k: "pancar", cd: 0, max: 1 };
+  const cfg = () => Personagens.eu.hab && Config.habilidades[Personagens.eu.hab.id];
+  const OLHO = { 0: [48.6, 15.7, 53.4, 15.4], 1: [47.5, 16.5, 52.8, 16.5], 2: [46.8, 15.7, 52, 15.7], 3: [49.7, 15.5, 54.7, 15.5], 4: [64, 23.4, 68.3, 26.5], 5: [43.1, 18.6, 49.2, 17.8], 6: [62.4, 20.6, 67.2, 20.6], 7: [59.2, 20, 64.2, 20], 8: [52.1, 16.3, 57.5, 16.3], 9: [63.2, 22.4, 69, 24.6], 10: [48.6, 15.3, 53.9, 15.3], 11: [41.3, 16.3, 46.6, 16.3], 12: [55.2, 17.5, 60.5, 17.5], 13: [55, 17.5, 60, 17.5], 14: [55, 18, 60, 18], 15: [50.5, 15.4, 55.5, 15.4], 20: [50.3, 15.3, 55.6, 15.3], 21: [42, 18.9, 48, 18.2] };
+  const zerar = () => {
+    fase = "";
+    t = resta = 0;
+    slot.cd = 0;
+    const h = Personagens.eu.hab;
+    slot.k = h ? h.id : "";
+  };
+  function usar() {
+    const c = cfg();
+    if (!c || slot.cd > 0 || fase || Combate.P.caiu || Jogo.estado != "jogo") {
+      Som.toca("vazio");
+      return 0;
+    }
+    slot.cd = slot.max = c.recarga;
+    fase = "sai";
+    t = 0;
+    Som.toca("arr");
+    return 1;
+  }
+  function passo(dt) {
+    if (slot.cd > 0) slot.cd = Math.max(0, slot.cd - dt);
+    if (resta > 0) resta -= dt;
+    if (!fase) return;
+    const c = cfg();
+    t += dt;
+    if (fase == "sai" && t >= c.corre) {
+      fase = "dentro";
+      t = 0;
+      Som.toca("portao");
+    } else if (fase == "dentro" && t >= c.dentro) {
+      fase = "volta";
+      t = 0;
+      Som.toca("mola");
+    } else if (fase == "volta" && t >= c.corre) {
+      fase = "";
+      resta = c.dura;
+      for (const s of Objetos.slots) if (!s.novo) s.cd = 0;
+      if (!disse || Math.random() < 0.25) {
+        disse = 1;
+        Combate.meu("voltei.", 1.3);
+      }
+    }
+  }
+  let fila = [];
+  function olho(X, cx, cy, g, tr) {
+    const R = (c, x, y, w, h) => {
+      X.fillStyle = c;
+      X.fillRect(x, y, w, h);
+    };
+    if (g) {
+      R("#b8646e", cx - 3, cy + 3, 7, 2);
+      R("#fff3d8", cx - 3, cy - 3, 7, 7);
+      R("#fff3d8", cx - 2, cy - 4, 5, 9);
+    } else {
+      R("#b8646e", cx - 2, cy + 2, 5, 2);
+      R("#fff3d8", cx - 2, cy - 2, 5, 5);
+      R("#fff3d8", cx - 1, cy - 3, 3, 7);
+    }
+    R("#120a0d", cx + tr, cy, 1, 1);
+  }
+  function olhos(X, n, x, y, s, ja) {
+    const o = OLHO[n];
+    if (!o) return;
+    const tr = Math.floor(s * 24) % 2, L = [[Math.round(x + o[0] - 1.5), Math.round(y + o[1]), 1, tr], [Math.round(x + o[2] + 2.5), Math.round(y + o[3]), 0, -tr]];
+    if (ja) for (const e of L) olho(X, ...e);
+    else fila = L;
+  }
+  function brilho(X) {
+    for (const e of fila) olho(X, ...e);
+    fila = [];
+  }
+  function desenhar(X, x, y, s) {
+    if (!fase) return 0;
+    if (fase == "dentro") return 1;
+    const c = cfg(), k = Math.min(1, t / c.corre), sai = fase == "sai", a = sai ? k * k : 1 - k * (2 - k), px = Math.round(x - a * (x + 46)), i = Math.floor(s * 16) % 2 ? 2 : 3, q = Arte.quadro("heroi", "chinelo", i), l = sai ? -1 : 1;
+    Arte.por(X, q, px, y, 0, 0, l, 1);
+    if (!sai) olhos(X, 4 + i, px - 50, y - 64, s);
+    return 1;
+  }
+  return { brilho, slot, usar, passo, zerar, desenhar, olhos, get fora() {
+    return !!fase;
+  }, get ligada() {
+    return resta > 0;
+  }, ritmo: () => resta > 0 ? cfg().ritmo : 1 };
+})();
 const Mendigo = /* @__PURE__ */ (() => {
   let lista = [], quieto = 0, feio = 0;
   const FALA = { senta: ["já morei pior.", "a rua tá boa hoje.", "tem fogo aí?"], soco: ["licença.", "aqui é a minha calçada."], bebe: ["essa é da boa."], garrafa: ["era casco retornável."], matou: ["esse era mais feio que eu."] };
@@ -2555,6 +2652,7 @@ const Combate = /* @__PURE__ */ (() => {
     P.bal = P.caiu = P.usou = 0;
     Object.assign(heroi, { k: "", t: 9, ini: 0.75, q: 0 });
     Cachorro.zerar();
+    Habilidade.zerar();
     Mendigo.zerar();
   };
   const texto = (x, y, s, c = "#fff", z = 11) => {
@@ -2675,7 +2773,7 @@ const Combate = /* @__PURE__ */ (() => {
     X.restore();
   }
   function lancar(sx, sy) {
-    if (P.caiu) return 0;
+    if (P.caiu || Habilidade.fora) return 0;
     const k = Objetos.usar();
     if (!k) return 0;
     provoca(k);
@@ -3388,12 +3486,17 @@ const Combate = /* @__PURE__ */ (() => {
     q(...p.mira(t, ativa), 0, Math.sin(t * 3) > 0.4 ? 1 : 0);
   }
   function jogador(X, t) {
-    const M = Jogo.M, A = Arte, x = M.PX, y = M.PY, S = Objetos.slots, q = (a, i, dx = 0, dy = 0) => A.por(X, A.quadro(Personagens.id, a, i), x + dx, Math.round(y - 15 + dy));
+    const M = Jogo.M, A = Arte, x = M.PX, y = M.PY, S = Objetos.slots, q = (a, i, dx = 0, dy = 0) => {
+      const l = Habilidade.ligada && !P.caiu ? Math.floor(t * 30) % 2 : 0, Y = Math.round(y - 15 + dy);
+      A.por(X, A.quadro(Personagens.id, a, i), x + dx + l, Y);
+      if (Habilidade.ligada && !P.caiu && Personagens.id == "heroi") Habilidade.olhos(X, Sprites.heroi.quadros[a][i], x + dx + l - 50, Y - 64, t);
+    };
     X.lineWidth = 1.5;
     X.strokeStyle = A.LN;
     sombra(X, x, y + 1, 20);
     A.F(X, "#e2342c", `M${x - 15} ${y}V${y - 15}H${x + 15}V${y}Z`);
     A.F(X, "#a31d17", `M${x - 11} ${y - 11}h22v3h-22ZM${x - 11} ${y - 6}h22v3h-22Z`, 0);
+    if (!P.caiu && Habilidade.desenhar(X, x, y - 15, t)) return;
     if (Personagens.eu.poses) return comPoses(X, t, q, x, y);
     if (P.caiu) {
       const h2 = heroi.q;
@@ -3555,7 +3658,7 @@ const Combate = /* @__PURE__ */ (() => {
     X.fillText(f.s, x, Math.round(y) + 11.5);
   }
   const cair = (z, p, h, v) => peds.push({ p, x: z.x + 10, y: z.y, z: h, vx: v, vz: 60, r: 0, vr: 7, t: 1.1, e: 1 });
-  return { queda, bala, get vizinha() {
+  return { meu, queda, bala, get vizinha() {
     return viz;
   }, get casal() {
     return cas;
@@ -3674,7 +3777,7 @@ const Progressao = /* @__PURE__ */ (() => {
     Object.assign(st, { onda: 1, pts: 0, mortos: 0, nv: {}, ofertas: null, assoviou: 0, boss: Config.chefes.lista[(Config.chefes.lista.indexOf(ler().chefe) + 1) % Config.chefes.lista.length] });
     Combate.P.hp = Combate.P.max = Config.portao;
   };
-  const pressa = () => nv("aperto") && Combate.P.hp < Combate.P.max * 0.5 ? 0.55 : 1;
+  const pressa = () => (nv("aperto") && Combate.P.hp < Combate.P.max * 0.5 ? 0.55 : 1) * Habilidade.ritmo();
   return { st, CARTAS, NOMES, chefao, chefes, nv, ofertas, levar, levadas, ler, gravar, foto, repor, zerar, pressa, ganhar: (p) => {
     st.pts += p;
   }, forca: () => 1 + 0.6 * nv("isopor"), bracoMult: () => 0.75 ** nv("braco") * pressa(), chineloMult: () => 1 + 0.6 * nv("chinelo"), casaMult: () => 0.7 ** nv("casa") * pressa(), objMult: () => 1 + 0.6 * nv("peso") };
@@ -3708,7 +3811,7 @@ const Interface = (() => {
     }
     const r = Inimigos.fila.length + Inimigos.lista.length;
     por("faltam", Jogo.estado == "jogo" ? r == 1 ? "Falta 1 zumbi" : "Faltam " + r + " zumbis" : "");
-    const L = [...Objetos.slots, Cachorro.slot], nome = (k2) => k2 == "assovio" ? "Assovio" : Config.objetos[k2].nome, k = L.map((q) => q.k + (q.novo ? 1 : 0)).join() + Progressao.nv("cano") + Personagens.id;
+    const L = [...Objetos.slots, Cachorro.slot, ...Personagens.eu.hab ? [Habilidade.slot] : []], nome = (k2) => k2 == "assovio" ? "Assovio" : Config.habilidades[k2] ? Config.habilidades[k2].nome : Config.objetos[k2].nome, k = L.map((q) => q.k + (q.novo ? 1 : 0)).join() + Progressao.nv("cano") + Personagens.id;
     if (k != nSlots) {
       nSlots = k;
       $("mao").replaceChildren(...L.map((q, i) => {
@@ -3722,6 +3825,7 @@ const Interface = (() => {
         b.append(t);
         b.setAttribute("aria-label", nome(q.k));
         if (q.k == "assovio") b.className = "api";
+        if (Config.habilidades[q.k]) b.className = "hab";
         return b;
       }));
     }
@@ -3729,6 +3833,7 @@ const Interface = (() => {
       const q = L[i], c = q.cd > 0 && (q.novo || q.max > 0.6) ? q.cd / q.max : 0;
       b.children[1].style.transform = "scaleY(" + c + ")";
       b.classList.toggle("sel", i == Objetos.sel);
+      if (q == Habilidade.slot) b.classList.toggle("on", Habilidade.ligada || Habilidade.fora);
       b.classList.toggle("novo", !!q.novo);
       if (q.k == "revolver") {
         const t = Objetos.trocando > 0 ? "Recarga" : (Progressao.nv("cano") ? "Tiros: " : "Balas: ") + (Progressao.nv("infinita") ? "sim" : Objetos.pente);
@@ -3959,6 +4064,11 @@ const Interface = (() => {
       const b = e.target.closest("button");
       if (!b || Jogo.estado != "jogo") return;
       Som.liga();
+      if (+b.dataset.i == Objetos.slots.length + 1) {
+        Habilidade.usar();
+        $("dica").hidden = true;
+        return;
+      }
       if (+b.dataset.i == Objetos.slots.length) {
         Cachorro.assoviar();
         $("dica").hidden = true;
@@ -4002,6 +4112,7 @@ const Interface = (() => {
     addEventListener("keydown", (e) => {
       if (/^[1-5]$/.test(e.key) && Jogo.estado == "jogo") Objetos.escolher(e.key - 1);
       if (e.key == "a") Cachorro.assoviar();
+      if (e.key == "s") Habilidade.usar();
       if (e.key == "p" || e.key == "Escape") Jogo.pausar();
     });
     document.addEventListener("touchmove", (e) => {
@@ -4198,6 +4309,7 @@ const Jogo = (() => {
       Objetos.passo(dt);
       if (estado == "jogo") {
         Cachorro.passo(d);
+        Habilidade.passo(d);
         Mendigo.passo(d);
       }
       if (estado == "jogo") Inimigos.passo(d);
@@ -4261,6 +4373,7 @@ const Jogo = (() => {
     }
     Combate.clarao(X);
     Inimigos.brilhos(X);
+    Habilidade.brilho(X);
     Arte.reduzir(X, M.VW, M.VH);
     T.setTransform(1, 0, 0, 1, 0, 0);
     T.clearRect(0, 0, cl.width, cl.height);
