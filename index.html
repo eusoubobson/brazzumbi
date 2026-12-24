@@ -806,7 +806,7 @@ const Arte = (() => {
       const x = VW - 8, y = Y0 + 9;
       O(g, "#2a2c35", x - 60, y, 62, 5, 0);
       por(g, quadro("picape", "bate", 2), x, y);
-      por(g, quadro("motorista", "senta", 0), x - 112, y + 7);
+      if (Personagens.id != "moto") por(g, quadro("motorista", "senta", 0), x - 112, y + 7);
     } else {
       const x = VW - 44, y = Y0 + 5;
       g.lineWidth = 1.3;
