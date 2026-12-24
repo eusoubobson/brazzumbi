@@ -906,6 +906,49 @@ const Som = /* @__PURE__ */ (() => {
     });
   } };
 })();
+const Vibra = (() => {
+  const toque = matchMedia("(pointer:coarse)").matches, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform == "MacIntel" && navigator.maxTouchPoints > 1;
+  let tem = toque && (ios ? "switch" in HTMLInputElement.prototype : !!navigator.vibrate), ligada = true, ult = -9e9, rotulo = null;
+  function tique() {
+    if (!rotulo) {
+      rotulo = document.createElement("label");
+      rotulo.setAttribute("aria-hidden", "true");
+      rotulo.style.display = "none";
+      const i = document.createElement("input");
+      i.type = "checkbox";
+      i.setAttribute("switch", "");
+      i.tabIndex = -1;
+      rotulo.append(i);
+      document.body.append(rotulo);
+    }
+    rotulo.click();
+  }
+  function golpe(d, seguido) {
+    if (!tem || !ligada || document.hidden) return;
+    const n = performance.now();
+    if (n - ult < (seguido ? 180 : 110)) return;
+    ult = n;
+    if (ios) {
+      tique();
+      for (let i = 1; i < Math.min(4, d / 12); i++) setTimeout(tique, i * 70);
+    } else navigator.vibrate(seguido ? Math.round(20 + Math.min(1, d / 8) * 110) : Math.round(Math.min(220, 30 + d * 4)));
+  }
+  function caiu() {
+    if (!tem || !ligada) return;
+    ult = performance.now();
+    if (ios) for (let i = 0; i < 8; i++) setTimeout(tique, i * 80);
+    else navigator.vibrate([180, 60, 180, 60, 400]);
+  }
+  return { golpe, caiu, para() {
+    if (tem && !ios) navigator.vibrate(0);
+  }, get tem() {
+    return tem;
+  }, get ligada() {
+    return ligada;
+  }, set ligada(v) {
+    ligada = v;
+  } };
+})();
 const Personagens = /* @__PURE__ */ (() => {
   let atual = "heroi";
   const LISTA = [
@@ -2858,6 +2901,7 @@ const Combate = /* @__PURE__ */ (() => {
     if (P.caiu) return;
     P.hp = Math.max(0, P.hp - d);
     P.bal = quieto ? 0.35 : 1;
+    if (P.hp > 0) Vibra.golpe(d, quieto);
     if (!quieto) Som.toca("portao");
     if (!quieto) lascas(Jogo.M.gx(z.y) + 2, z.y, 22, "#7fe0d4", 3, 60);
     if (P.hp <= 0 && Progressao.nv("segunda") && !P.usou) {
@@ -2873,6 +2917,7 @@ const Combate = /* @__PURE__ */ (() => {
       P.caiu = 0.01;
       tremer(16);
       Som.toca("bum");
+      Vibra.caiu();
       Jogo.perder();
     }
   }
@@ -3788,12 +3833,21 @@ const Jogo = (() => {
   function pausar() {
     if (estado != "jogo") return;
     estado = "pausa";
+    Vibra.para();
+    menu();
+  }
+  function menu() {
     $("dica").hidden = true;
     Interface.soltar();
     Interface.fim("Pausa", "Os zumbis foram tomar um cafezinho.", [["Voltar", () => {
       estado = "jogo";
       Interface.mostrar("");
-    }], ["Recomeçar", novo], ["Trocar personagem", escolher]]);
+    }], ["Recomeçar", novo], ["Trocar personagem", escolher], ...Vibra.tem ? [[Vibra.ligada ? "Tirar vibração" : "Pôr vibração", () => {
+      Vibra.ligada = !Vibra.ligada;
+      Progressao.gravar({ semVibra: !Vibra.ligada });
+      if (Vibra.ligada) Vibra.golpe(10);
+      menu();
+    }]] : []]);
   }
   function passo(dt) {
     t += dt;
@@ -3913,6 +3967,7 @@ const Jogo = (() => {
       }
     });
     Personagens.usar(Progressao.ler().main);
+    Vibra.ligada = !Progressao.ler().semVibra;
     inicio();
     if (d && d.st && d.st.onda) {
       Progressao.repor(d);
