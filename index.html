@@ -1057,8 +1057,20 @@
           padding: 14px;
           background: #0d0a12f2;
         }
-        #pixqr {
+        #pix figure {
           width: min(240px, 62vh, 40vw);
+          margin: 0;
+        }
+        #pix figcaption {
+          margin-top: 8px;
+          font-size: 17px;
+          line-height: 1.1;
+          text-align: center;
+          color: #ffd24a;
+        }
+        #pixqr {
+          display: block;
+          width: 100%;
           image-rendering: pixelated;
         }
         #pix > div {
@@ -2931,7 +2943,10 @@
       </div>
       <button id="cafezinho" hidden>Café pro porteiro</button>
       <div id="pix" hidden>
-        <canvas id="pixqr"></canvas>
+        <figure>
+          <canvas id="pixqr"></canvas>
+          <figcaption>Leia pelo app do banco,<br />não pela câmera.</figcaption>
+        </figure>
         <div>
           <b>Café pro porteiro</b>
           <p>O jogo é de graça. O porteiro não reclama, mas olha.</p>
