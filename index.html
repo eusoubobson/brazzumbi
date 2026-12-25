@@ -2358,7 +2358,11 @@ Júnior liberado na escolha de personagem.`:""),[["Modo infinito",()=>{infinito=
     .modo.verde{--m:#2f6b45;--m2:#7cc79a;--m3:#183d27}
     #telactl{justify-content:center;gap:calc(var(--lh) * .03);background:#14101a;z-index:2}
     #telactl[hidden]{display:none}
-    #telactl.sem{gap:calc(var(--lh) * .07)}
+    #telactl.sem{gap:calc(var(--lh) * .04)}
+    #ctlzumbi{display:none;height:calc(var(--lh) * .36);image-rendering:pixelated;animation:ctlbafo 1.6s steps(3) infinite alternate}
+    #telactl.sem #ctlzumbi{display:block}
+    @keyframes ctlbafo{from{transform:translateY(3px) rotate(-2deg)}to{transform:translateY(-3px) rotate(2deg)}}
+    @media (prefers-reduced-motion:reduce){#ctlzumbi{animation:none}}
     #telactl.sem :is(#ctltab,#ctlportao,#ctlrua){display:none}
     #telactl.sem h2{font-size:calc(var(--lh) * .15);animation:ctlpisca 1.2s steps(2) infinite}
     @keyframes ctlpisca{50%{opacity:.55}}
@@ -2387,7 +2391,7 @@ Júnior liberado na escolha de personagem.`:""),[["Modo infinito",()=>{infinito=
   painel.className = "tela";
   painel.hidden = true;
   painel.innerHTML =
-    '<h2>Jogar no controle</h2><p id="ctlst"></p><div id="ctltab">' +
+    '<h2>Jogar no controle</h2><img id="ctlzumbi" alt="Controle zumbi" src="data:image/png;base64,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"><p id="ctlst"></p><div id="ctltab">' +
     [
       ["", "<b>Portão</b>", "<b>Rua</b>"],
       ["<b>Analógicos</b>", "mira", "esquerdo anda, direito atira"],
