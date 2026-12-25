@@ -2327,7 +2327,11 @@ Júnior liberado na escolha de personagem.`:""),[["Modo infinito",()=>{infinito=
     .modo.verde{--m:#2f6b45;--m2:#7cc79a;--m3:#183d27}
     #telactl{justify-content:center;gap:calc(var(--lh) * .03);background:#14101a;z-index:2}
     #telactl[hidden]{display:none}
-    #telactl.sem{gap:calc(var(--lh) * .07)}
+    #telactl.sem{gap:calc(var(--lh) * .04)}
+    #ctlzumbi{display:none;height:calc(var(--lh) * .36);image-rendering:pixelated;animation:ctlbafo 1.6s steps(3) infinite alternate}
+    #telactl.sem #ctlzumbi{display:block}
+    @keyframes ctlbafo{from{transform:translateY(3px) rotate(-2deg)}to{transform:translateY(-3px) rotate(2deg)}}
+    @media (prefers-reduced-motion:reduce){#ctlzumbi{animation:none}}
     #telactl.sem :is(#ctltab,#ctlportao,#ctlrua){display:none}
     #telactl.sem h2{font-size:calc(var(--lh) * .15);animation:ctlpisca 1.2s steps(2) infinite}
     @keyframes ctlpisca{50%{opacity:.55}}
